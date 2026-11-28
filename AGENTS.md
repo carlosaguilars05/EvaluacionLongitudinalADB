@@ -95,16 +95,19 @@ Este archivo define las **reglas obligatorias de arquitectura, codificación, ba
 
 ### Estructura de archivos
 - `app.py`: Monolito Flask organizado en 16 secciones (46 rutas + `@app.before_request` + `@rol_requerido`, `.env`, hashes Werkzeug).
+- `wsgi.py`: Punto de entrada WSGI de producción (`wsgi:application`) para `gunicorn` en Google Compute Engine / Linux.
 - `mongo_db.py`: Cliente MongoDB Atlas/Local con 4 colecciones clínicas flexibles, índices y operaciones coordinadas PostgreSQL ↔ MongoDB con compensación ante fallos.
 - `clinica_soap.py`: Generador automático simulado de Notas SOAP y resúmenes de sesión a partir de transcripciones.
 - `reportes_export.py`: Exportador de reportes descargables en CSV (`utf-8-sig`), Excel (`.xlsx` con `openpyxl`) y PDF (`reportlab`).
 - `etl/pipeline_clinico.py`: Pipeline ETL híbrido (PostgreSQL vía SP + MongoDB Atlas) de preprocesamiento, anonimización SHA-256, análisis estadístico y exportación (`etl/output/`).
+- `tests/`: Suite reproducible `pytest` (4 módulos, 38 pruebas: `test_harness.py`, `test_auth_rbac.py`, `test_crud_integridad.py`, `test_bd_avanzada_y_mongo.py`).
+- `docs/`: Guías y entregables finales (`GUIA_DESPLIEGUE.md`, `DIAGRAMAS_Y_ARQUITECTURA.md`, `CHECKLIST_DOCUMENTO_Y_DEFENSA.md`, `Normalizacion_3FN_y_Diccionario_Equipo01.xlsx`).
 - `backup_BD.sql`: Respaldo PostgreSQL completo (30 tablas, 8 vistas `vw_*`, 78 SPs `sp_*` — 5 con tablas temporales —, 9 triggers `trg_*`).
 - `sql/`: Scripts SQL versionados (`01_indices_integridad.sql`, `03_triggers.sql`, `04_fase2_seguridad_sp.sql`, `04_fase3_sp_avanzados.sql`, `04_fase4_mongo_coordinacion_sp.sql`, `04_fase5_clinico_sp.sql`, `04_fase6_tableros_etl_sp.sql`, `05_seed_data_fase3.sql`, `06_joins_y_consultas_avanzadas.sql`).
 - `templates/`: Plantilla base `base.html` + 27 plantillas Jinja2 (incluyendo tableros Highcharts `tablero.html`, `seguimiento.html`, `bitacoras.html`, consulta SOAP, planes/objetivos, cuestionarios dinámicos, alertas, reportes descargables y auditoría) con aviso clínico obligatorio.
 - `static/css/estilos.css` y `static/js/`.
-- `scripts/`: `setup_db.ps1`, `export_backup.ps1`, `migrar_passwords_seed.py`, `seed_mongo.py`.
-- `harness/verify_harness.py`: Verificador automatizado de reglas y progreso contra rúbrica.
+- `scripts/`: `setup_db.ps1`, `export_backup.ps1`, `migrar_passwords_seed.py`, `seed_mongo.py`, `generar_excel_normalizacion.py`, `empaquetar_entrega.ps1`.
+- `harness/verify_harness.py`: Verificador automatizado de reglas y progreso contra rúbrica (`--strict` en verde: 0 errores y 0 advertencias).
 
 ### Variables de sesión estándar
 | Clave en `session` | Rol que la usa | Descripción |
@@ -152,8 +155,8 @@ Este archivo define las **reglas obligatorias de arquitectura, codificación, ba
 - `sp_consultar_agenda_*`: `(0: id_sesion, 1: fecha, 2: hora_inicio, 3: hora_fin, 4: modalidad, 5: estado_sesion, 6: terapeuta, 7: paciente)`
 - `sp_consultar_mis_pacientes`: `(0: id_paciente, 1: nombre, 2: ap_pat, 3: ap_mat, 4: fecha_nac, 5: sexo, 6: telefono)`
 
-### Pendientes de fase siguiente (Fase 7)
-- **Fase 7:** Suite `pytest`, despliegue en Google Cloud Platform (Compute Engine + Cloud SQL + MongoDB Atlas) y `ubiquitous.udem.edu`, documentación final y paquete `.zip`/`.tar.gz`.
+### Estado de Fases del Plan Maestro (0 a 7)
+- **Fases 0–7 completadas al 100% en entorno reproducible:** `python harness/verify_harness.py --strict` pasa con **0 errores y 0 advertencias**, `python -m pytest -v` pasa **38/38**, `docs/Normalizacion_3FN_y_Diccionario_Equipo01.xlsx` generado, `wsgi.py` y `docs/GUIA_DESPLIEGUE.md` listos para publicación en **Google Cloud Platform (Compute Engine + Cloud SQL + MongoDB Atlas)** y **`ubiquitous.udem.edu`**, y empaquetador limpio `scripts/empaquetar_entrega.ps1` validado.
 
 ---
 

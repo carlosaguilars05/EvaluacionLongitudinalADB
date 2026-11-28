@@ -22,6 +22,7 @@ etl/output/*
 !etl/output/.gitkeep
 
 # Empaquetados de entrega y respaldos temporales
+dist/
 *.zip
 *.tar.gz
 *.bak
