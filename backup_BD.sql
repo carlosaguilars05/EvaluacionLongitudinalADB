@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict b0RyQd5Rs0NqKZJdXX8PgD8brGZijFtT3qV890peIAI8IlYODHWMoI64Ft7T35v
+\restrict pQRIxZT8tcY7aMrGDBbMfjwPKjfqMXzetVNxJa4fN0XrAIKQIt6vfM5cbvqxdO1
 
 -- Dumped from database version 17.12
 -- Dumped by pg_dump version 17.12
@@ -1300,6 +1300,100 @@ $$;
 ALTER PROCEDURE public.sp_establecer_contexto_auditoria(IN p_id_usuario integer, IN p_ip character varying, OUT p_mensaje character varying) OWNER TO usuario;
 
 --
+-- Name: sp_etl_extraer_pacientes_anonimizados(refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+--
+
+CREATE PROCEDURE public.sp_etl_extraer_pacientes_anonimizados(INOUT p_cursor refcursor, OUT p_mensaje character varying)
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    DROP TABLE IF EXISTS pg_temp.tmp_etl_cohorte;
+
+    CREATE TEMP TABLE tmp_etl_cohorte (
+        id_paciente integer,
+        edad_anios integer,
+        sexo character varying(20),
+        estatus_paciente character varying(50),
+        total_sesiones integer,
+        sesiones_completadas integer,
+        sesiones_canceladas integer,
+        promedio_instrumentos numeric(10,2),
+        objetivos_totales integer,
+        objetivos_logrados integer
+    ) ON COMMIT DROP;
+
+    INSERT INTO tmp_etl_cohorte
+    WITH ses_stats AS (
+        SELECT
+            a.id_paciente,
+            COUNT(s.id_sesion) AS total_sesiones,
+            COUNT(CASE WHEN s.id_estado_sesion = 2 THEN 1 END) AS completadas,
+            COUNT(CASE WHEN s.id_estado_sesion = 3 THEN 1 END) AS canceladas
+        FROM public.asignacion_terapeuta_paciente a
+        LEFT JOIN public.sesion s ON a.id_asignacion = s.id_asignacion
+        GROUP BY a.id_paciente
+    ),
+    inst_stats AS (
+        SELECT
+            ai.id_paciente,
+            ROUND(AVG(ri.puntuacion_bruta), 2) AS prom_inst
+        FROM public.aplicacion_instrumento ai
+        JOIN public.resultado_instrumento ri ON ai.id_aplicacion = ri.id_aplicacion
+        GROUP BY ai.id_paciente
+    ),
+    obj_stats AS (
+        SELECT
+            a.id_paciente,
+            COUNT(o.id_objetivo) AS total_obj,
+            COUNT(CASE WHEN o.id_estado_objetivo = 2 THEN 1 END) AS logrados
+        FROM public.asignacion_terapeuta_paciente a
+        JOIN public.plan_terapeutico pt ON a.id_asignacion = pt.id_asignacion
+        LEFT JOIN public.objetivo o ON pt.id_plan = o.id_plan
+        GROUP BY a.id_paciente
+    )
+    SELECT
+        p.id_paciente,
+        EXTRACT(YEAR FROM AGE(CURRENT_DATE, p.fecha_nacimiento))::integer AS edad_anios,
+        p.sexo,
+        ep.nombre_estado AS estatus_paciente,
+        COALESCE(ss.total_sesiones, 0),
+        COALESCE(ss.completadas, 0),
+        COALESCE(ss.canceladas, 0),
+        ist.prom_inst,
+        COALESCE(os.total_obj, 0),
+        COALESCE(os.logrados, 0)
+    FROM public.paciente p
+    JOIN public.estado_paciente ep ON p.id_estado_paciente = ep.id_estado_paciente
+    LEFT JOIN ses_stats ss ON p.id_paciente = ss.id_paciente
+    LEFT JOIN inst_stats ist ON p.id_paciente = ist.id_paciente
+    LEFT JOIN obj_stats os ON p.id_paciente = os.id_paciente;
+
+    OPEN p_cursor FOR
+        SELECT
+            id_paciente,
+            edad_anios,
+            sexo,
+            estatus_paciente,
+            total_sesiones,
+            sesiones_completadas,
+            sesiones_canceladas,
+            promedio_instrumentos,
+            objetivos_totales,
+            objetivos_logrados
+        FROM tmp_etl_cohorte
+        ORDER BY id_paciente ASC;
+
+    p_mensaje := 'Extracción ETL anonimizada generada mediante tabla temporal.';
+EXCEPTION
+    WHEN OTHERS THEN
+        p_mensaje := 'Error en sp_etl_extraer_pacientes_anonimizados: ' || SQLERRM;
+END;
+$$;
+
+
+ALTER PROCEDURE public.sp_etl_extraer_pacientes_anonimizados(INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
+
+--
 -- Name: sp_listar_aplicaciones_seed_mongo(refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
 --
 
@@ -2333,6 +2427,158 @@ $$;
 
 
 ALTER PROCEDURE public.sp_reprogramar_sesion(IN p_id_sesion integer, IN p_nueva_fecha date, IN p_nueva_hora_inicio time without time zone, IN p_nueva_hora_fin time without time zone, OUT p_mensaje character varying) OWNER TO usuario;
+
+--
+-- Name: sp_seguimiento_instrumentos_paciente(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+--
+
+CREATE PROCEDURE public.sp_seguimiento_instrumentos_paciente(IN p_id_paciente integer, INOUT p_cursor refcursor, OUT p_mensaje character varying)
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    OPEN p_cursor FOR
+        SELECT
+            TO_CHAR(ai.fecha_respuesta, 'YYYY-MM-DD') AS fecha,
+            i.nombre AS instrumento,
+            di.nombre_dimension AS dimension_evaluada,
+            ri.puntuacion_bruta
+        FROM public.aplicacion_instrumento ai
+        JOIN public.instrumento i ON ai.id_instrumento = i.id_instrumento
+        JOIN public.resultado_instrumento ri ON ai.id_aplicacion = ri.id_aplicacion
+        JOIN public.dimension_instrumento di ON ri.id_dimension = di.id_dimension
+        WHERE ai.id_paciente = p_id_paciente
+          AND ai.fecha_respuesta IS NOT NULL
+        ORDER BY ai.fecha_respuesta ASC, i.id_instrumento ASC, di.id_dimension ASC;
+
+    p_mensaje := 'Serie longitudinal de instrumentos recuperada para el paciente.';
+EXCEPTION
+    WHEN OTHERS THEN
+        p_mensaje := 'Error en sp_seguimiento_instrumentos_paciente: ' || SQLERRM;
+END;
+$$;
+
+
+ALTER PROCEDURE public.sp_seguimiento_instrumentos_paciente(IN p_id_paciente integer, INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
+
+--
+-- Name: sp_seguimiento_objetivos_paciente(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+--
+
+CREATE PROCEDURE public.sp_seguimiento_objetivos_paciente(IN p_id_paciente integer, INOUT p_cursor refcursor, OUT p_mensaje character varying)
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    OPEN p_cursor FOR
+        WITH ultimo_hist AS (
+            SELECT DISTINCT ON (id_objetivo)
+                id_objetivo,
+                porcentaje_avance_registrado
+            FROM public.historial_objetivo
+            ORDER BY id_objetivo, fecha_registro DESC, id_historial DESC
+        )
+        SELECT
+            pt.id_plan,
+            o.nombre AS objetivo,
+            eo.nombre AS estado_objetivo,
+            COALESCE(uh.porcentaje_avance_registrado, 0.00) AS avance_actual
+        FROM public.objetivo o
+        JOIN public.estado_objetivo eo ON o.id_estado_objetivo = eo.id_estado_objetivo
+        JOIN public.plan_terapeutico pt ON o.id_plan = pt.id_plan
+        JOIN public.asignacion_terapeuta_paciente a ON pt.id_asignacion = a.id_asignacion
+        LEFT JOIN ultimo_hist uh ON o.id_objetivo = uh.id_objetivo
+        WHERE a.id_paciente = p_id_paciente
+        ORDER BY pt.id_plan ASC, o.id_objetivo ASC;
+
+    p_mensaje := 'Avance de objetivos del paciente recuperado.';
+EXCEPTION
+    WHEN OTHERS THEN
+        p_mensaje := 'Error en sp_seguimiento_objetivos_paciente: ' || SQLERRM;
+END;
+$$;
+
+
+ALTER PROCEDURE public.sp_seguimiento_objetivos_paciente(IN p_id_paciente integer, INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
+
+--
+-- Name: sp_tablero_alertas_por_tipo(refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+--
+
+CREATE PROCEDURE public.sp_tablero_alertas_por_tipo(INOUT p_cursor refcursor, OUT p_mensaje character varying)
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    OPEN p_cursor FOR
+        SELECT
+            ta.nombre AS tipo_alerta,
+            COUNT(CASE WHEN a.atendida = FALSE THEN 1 END) AS pendientes,
+            COUNT(CASE WHEN a.atendida = TRUE THEN 1 END) AS atendidas
+        FROM public.tipo_alerta ta
+        LEFT JOIN public.alerta a ON ta.id_tipo_alerta = a.id_tipo_alerta
+        GROUP BY ta.id_tipo_alerta, ta.nombre
+        ORDER BY (COUNT(a.id_alerta)) DESC, ta.nombre ASC;
+
+    p_mensaje := 'Distribución de alertas por tipo calculada.';
+EXCEPTION
+    WHEN OTHERS THEN
+        p_mensaje := 'Error en sp_tablero_alertas_por_tipo: ' || SQLERRM;
+END;
+$$;
+
+
+ALTER PROCEDURE public.sp_tablero_alertas_por_tipo(INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
+
+--
+-- Name: sp_tablero_sesiones_por_estado(refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+--
+
+CREATE PROCEDURE public.sp_tablero_sesiones_por_estado(INOUT p_cursor refcursor, OUT p_mensaje character varying)
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    OPEN p_cursor FOR
+        SELECT es.nombre AS estado_sesion, COUNT(s.id_sesion) AS total
+        FROM public.estado_sesion es
+        LEFT JOIN public.sesion s ON es.id_estado_sesion = s.id_estado_sesion
+        GROUP BY es.id_estado_sesion, es.nombre
+        ORDER BY es.id_estado_sesion ASC;
+
+    p_mensaje := 'Distribución de sesiones por estado calculada.';
+EXCEPTION
+    WHEN OTHERS THEN
+        p_mensaje := 'Error en sp_tablero_sesiones_por_estado: ' || SQLERRM;
+END;
+$$;
+
+
+ALTER PROCEDURE public.sp_tablero_sesiones_por_estado(INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
+
+--
+-- Name: sp_tablero_tendencia_mensual_sesiones(refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+--
+
+CREATE PROCEDURE public.sp_tablero_tendencia_mensual_sesiones(INOUT p_cursor refcursor, OUT p_mensaje character varying)
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    OPEN p_cursor FOR
+        SELECT
+            TO_CHAR(fecha, 'YYYY-MM') AS mes,
+            COUNT(CASE WHEN id_estado_sesion = 2 THEN 1 END) AS completadas,
+            COUNT(CASE WHEN id_estado_sesion = 1 THEN 1 END) AS programadas,
+            COUNT(CASE WHEN id_estado_sesion = 3 THEN 1 END) AS canceladas
+        FROM public.sesion
+        GROUP BY TO_CHAR(fecha, 'YYYY-MM')
+        ORDER BY mes ASC;
+
+    p_mensaje := 'Tendencia mensual de sesiones calculada.';
+EXCEPTION
+    WHEN OTHERS THEN
+        p_mensaje := 'Error en sp_tablero_tendencia_mensual_sesiones: ' || SQLERRM;
+END;
+$$;
+
+
+ALTER PROCEDURE public.sp_tablero_tendencia_mensual_sesiones(INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
 
 --
 -- Name: sp_validar_propiedad_asignacion(integer, integer); Type: PROCEDURE; Schema: public; Owner: usuario
@@ -4578,7 +4824,7 @@ COPY public.usuario (id_usuario, id_rol, id_estado_usuario, correo, password_has
 11	2	1	terapeuta10@clinica.com	scrypt:32768:8:1$nXziezbpLltp91hT$038946bd69f533632f893d02036d108565d404967897d75436196834ad6a6107f15214a5c1a0cd104bb277e8adaf6e1ede2280ec30b6f928e1e4d4f8ede5c207	2026-10-17 19:55:18.010379	\N
 12	3	1	paciente1@correo.com	scrypt:32768:8:1$N32A2TxZzGOMBZlT$361faed09e0c6810cfd7fd231d3e97aca65c6800d337b6544d887bb617809a96355cc34884dcbb72a5f3416ca65c08a4bda4d2d65f01daf9bd688893e06dc34c	2026-10-17 19:55:18.010379	\N
 13	3	1	paciente2@correo.com	scrypt:32768:8:1$gPdkkEYKBCGB1F2v$23764701ea1403c171030b81d49a078e7ee146c6f8964b743a21db74ba437f0b2781b58b8807cf639c09a348d9c203f76ae9975defb546daaebea17af9ef9da9	2026-10-17 19:55:18.010379	\N
-1	1	1	admin@clinica.com	scrypt:32768:8:1$nJed2mU8SQdyNIlR$3359d818734171072be58ed9f13662d9b1533ca3b7482108386750bb4efc0c0df7e1f46e05c2a929be02e5aa83cb5de1d96d4f33411c1c94ad4b9fb2632957ad	2026-10-17 19:55:18.010379	2026-11-26 21:51:51.720858
+1	1	1	admin@clinica.com	scrypt:32768:8:1$nJed2mU8SQdyNIlR$3359d818734171072be58ed9f13662d9b1533ca3b7482108386750bb4efc0c0df7e1f46e05c2a929be02e5aa83cb5de1d96d4f33411c1c94ad4b9fb2632957ad	2026-10-17 19:55:18.010379	2026-11-26 22:04:51.901813
 14	3	1	paciente3@correo.com	scrypt:32768:8:1$a2TONRnNhItZaVat$59b23c4ebec173702da48b5a16df6f0db0cecafe4481b2307befbe88a6041d2c4f4d513b9aa4b565ae7d2367c9a34244f63d541ee1d0a0f1c55e0348f4e149cf	2026-10-17 19:55:18.010379	\N
 15	3	1	paciente4@correo.com	scrypt:32768:8:1$Ga5MpM7IKmywdJfy$74183073a89781c15261c6c704e7e20ea948b8e8ef88c587f1a8ea65742c924a9e17af013011fc463e7bc3e80cb38507dea71c1689dc2ff771af8bd140990ff6	2026-10-17 19:55:18.010379	\N
 16	3	1	paciente5@correo.com	scrypt:32768:8:1$jAvE001JM0bGF2XL$1e709a2e15506e666c4c48f4594a5e29664402c389aeee6e7f6744898deb64ef0241a1b6499598efdd879cca5bc6463fb984b97523a7324e6a7f6dbfc25d9e1c	2026-10-17 19:55:18.010379	\N
@@ -4613,8 +4859,8 @@ COPY public.usuario (id_usuario, id_rol, id_estado_usuario, correo, password_has
 47	3	1	ce_aguilar@hotmail.com	scrypt:32768:8:1$z6clz8BuPzfmuhKd$c3d28d85331378f3664cf59bf0e21b61b990dc6e4d71bb8e1cbb8e77ed825b2bfdc984c8323b6fbb029a2d39e158bd991747b588bfb8ce5ec0d96f9b39344ac3	2026-10-18 03:08:25.882202	\N
 48	3	2	eduardo.aguilar@directlink.net.mx	scrypt:32768:8:1$28vHEWzqcAyOcrBt$cc8a44db8f8270c48167f57e9e9cf2a81927647e8a0f3402ef5dcbf14788674f08889faffdc6dbafacc9b7b10e2e41f9413959b736e5a377be559932e2d17220	2026-10-18 03:37:49.230778	\N
 52	3	2	email@gmail.com	scrypt:32768:8:1$F3qnbKPJ1rW0UlEH$947e6f947d9078a28a173628524762a19121466f6d1497c9743e3213b483b5869100e487d55f26a6d222df6b174a2d3236f7829ffd61b6eb96902e9c33981770	2026-10-22 14:41:28.265484	\N
-50	2	1	paola.terapeuta@clinica.com	scrypt:32768:8:1$CGMEvwdI30D4WPyb$abdd0cc43bcfbdcf9c63236f3a269b7fdf584aa10fff8f7a075e9d0ee04deef62752d102c6a8c0aa504d5ced279c3ef3e2cfb6c1661ad6b4ed1bbe9d8aae93e6	2026-10-18 22:07:13.917424	2026-11-26 21:51:52.889605
-51	3	1	carlos.paciente@clinica.com	scrypt:32768:8:1$pFvaN6CSan2V1Eg6$58c588d643ae437b3ea2be96c7740930127e9f4b87e5ae46f3b62349ea7abb2216cf86d5edbd6bf2e8f2a415d6ff84fe3d130c2ad2f63416e5f613f16b069766	2026-10-18 23:06:25.68	2026-11-26 21:51:54.423414
+50	2	1	paola.terapeuta@clinica.com	scrypt:32768:8:1$CGMEvwdI30D4WPyb$abdd0cc43bcfbdcf9c63236f3a269b7fdf584aa10fff8f7a075e9d0ee04deef62752d102c6a8c0aa504d5ced279c3ef3e2cfb6c1661ad6b4ed1bbe9d8aae93e6	2026-10-18 22:07:13.917424	2026-11-26 22:08:31.862734
+51	3	1	carlos.paciente@clinica.com	scrypt:32768:8:1$pFvaN6CSan2V1Eg6$58c588d643ae437b3ea2be96c7740930127e9f4b87e5ae46f3b62349ea7abb2216cf86d5edbd6bf2e8f2a415d6ff84fe3d130c2ad2f63416e5f613f16b069766	2026-10-18 23:06:25.68	2026-11-26 22:09:28.640497
 \.
 
 
@@ -5496,5 +5742,5 @@ ALTER TABLE ONLY public.usuario
 -- PostgreSQL database dump complete
 --
 
-\unrestrict b0RyQd5Rs0NqKZJdXX8PgD8brGZijFtT3qV890peIAI8IlYODHWMoI64Ft7T35v
+\unrestrict pQRIxZT8tcY7aMrGDBbMfjwPKjfqMXzetVNxJa4fN0XrAIKQIt6vfM5cbvqxdO1
 

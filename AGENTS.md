@@ -94,12 +94,14 @@ Este archivo define las **reglas obligatorias de arquitectura, codificación, ba
 ## 2. Mapa Actual del Proyecto (Línea Base)
 
 ### Estructura de archivos
-- `app.py`: Monolito Flask organizado en 15 secciones (41 rutas + `@app.before_request` + `@rol_requerido`, `.env`, hashes Werkzeug).
+- `app.py`: Monolito Flask organizado en 16 secciones (46 rutas + `@app.before_request` + `@rol_requerido`, `.env`, hashes Werkzeug).
 - `mongo_db.py`: Cliente MongoDB Atlas/Local con 4 colecciones clínicas flexibles, índices y operaciones coordinadas PostgreSQL ↔ MongoDB con compensación ante fallos.
 - `clinica_soap.py`: Generador automático simulado de Notas SOAP y resúmenes de sesión a partir de transcripciones.
-- `backup_BD.sql`: Respaldo PostgreSQL completo (30 tablas, 8 vistas `vw_*`, 72 SPs `sp_*` — 4 con tablas temporales —, 9 triggers `trg_*`).
-- `sql/`: Scripts SQL versionados (`01_indices_integridad.sql`, `03_triggers.sql`, `04_fase2_seguridad_sp.sql`, `04_fase3_sp_avanzados.sql`, `04_fase4_mongo_coordinacion_sp.sql`, `04_fase5_clinico_sp.sql`, `05_seed_data_fase3.sql`, `06_joins_y_consultas_avanzadas.sql`).
-- `templates/`: Plantilla base `base.html` + 25 plantillas Jinja2 (incluyendo consulta SOAP, planes/objetivos, cuestionarios dinámicos, bitácoras, alertas, reportes y auditoría) con aviso clínico obligatorio.
+- `reportes_export.py`: Exportador de reportes descargables en CSV (`utf-8-sig`), Excel (`.xlsx` con `openpyxl`) y PDF (`reportlab`).
+- `etl/pipeline_clinico.py`: Pipeline ETL híbrido (PostgreSQL vía SP + MongoDB Atlas) de preprocesamiento, anonimización SHA-256, análisis estadístico y exportación (`etl/output/`).
+- `backup_BD.sql`: Respaldo PostgreSQL completo (30 tablas, 8 vistas `vw_*`, 78 SPs `sp_*` — 5 con tablas temporales —, 9 triggers `trg_*`).
+- `sql/`: Scripts SQL versionados (`01_indices_integridad.sql`, `03_triggers.sql`, `04_fase2_seguridad_sp.sql`, `04_fase3_sp_avanzados.sql`, `04_fase4_mongo_coordinacion_sp.sql`, `04_fase5_clinico_sp.sql`, `04_fase6_tableros_etl_sp.sql`, `05_seed_data_fase3.sql`, `06_joins_y_consultas_avanzadas.sql`).
+- `templates/`: Plantilla base `base.html` + 27 plantillas Jinja2 (incluyendo tableros Highcharts `tablero.html`, `seguimiento.html`, `bitacoras.html`, consulta SOAP, planes/objetivos, cuestionarios dinámicos, alertas, reportes descargables y auditoría) con aviso clínico obligatorio.
 - `static/css/estilos.css` y `static/js/`.
 - `scripts/`: `setup_db.ps1`, `export_backup.ps1`, `migrar_passwords_seed.py`, `seed_mongo.py`.
 - `harness/verify_harness.py`: Verificador automatizado de reglas y progreso contra rúbrica.
@@ -125,11 +127,12 @@ Este archivo define las **reglas obligatorias de arquitectura, codificación, ba
 | `vw_resultados_instrumentos` | Integrada (`sp_consultar_resultados_instrumentos`, `sp_reporte_evolucion_longitudinal`) | `/reportes?vista=instrumentos`, `/reportes?vista=evolucion` |
 | `vw_reporte_auditoria` | Integrada (`sp_consultar_auditoria`) | `/auditoria` (solo Admin) |
 
-### SPs con Tablas Temporales (`CREATE TEMP TABLE ... ON COMMIT DROP`)
+### SPs con Tablas Temporales (`CREATE TEMP TABLE ... ON COMMIT DROP`) — 5 SPs
 1. `sp_reporte_ranking_terapeutas`: Ranking con `RANK() OVER`, tasa de cumplimiento y carga por terapeuta.
 2. `sp_reporte_evolucion_longitudinal`: Evolución de instrumentos con `LAG()` y `AVG() OVER` por paciente/dimensión.
 3. `sp_reporte_avance_planes`: Consolidación de objetivos logrados y avance promedio por plan con CTE.
 4. `sp_reporte_indicadores_anonimizados`: KPIs agregados por cohorte etaria y modalidad sin exposición de PII.
+5. `sp_etl_extraer_pacientes_anonimizados`: Extracción consolidada sin PII para el Pipeline ETL (`etl/pipeline_clinico.py`).
 
 ### Triggers activos en PostgreSQL (`sql/03_triggers.sql` — 9 triggers)
 - **Auditoría (6):** `trg_auditoria_paciente`, `trg_auditoria_terapeuta`, `trg_auditoria_asignacion`, `trg_auditoria_sesion`, `trg_auditoria_plan_terapeutico`, `trg_auditoria_objetivo` (`fn_auditoria_clinica`).
@@ -149,8 +152,7 @@ Este archivo define las **reglas obligatorias de arquitectura, codificación, ba
 - `sp_consultar_agenda_*`: `(0: id_sesion, 1: fecha, 2: hora_inicio, 3: hora_fin, 4: modalidad, 5: estado_sesion, 6: terapeuta, 7: paciente)`
 - `sp_consultar_mis_pacientes`: `(0: id_paciente, 1: nombre, 2: ap_pat, 3: ap_mat, 4: fecha_nac, 5: sexo, 6: telefono)`
 
-### Pendientes de fases siguientes (Fases 6–7)
-- **Fase 6:** Pipeline ETL de preprocesamiento/análisis, tableros Highcharts (vía Jinja2 `| tojson`) y reportes descargables (CSV/XLSX/PDF).
+### Pendientes de fase siguiente (Fase 7)
 - **Fase 7:** Suite `pytest`, despliegue en Google Cloud Platform (Compute Engine + Cloud SQL + MongoDB Atlas) y `ubiquitous.udem.edu`, documentación final y paquete `.zip`/`.tar.gz`.
 
 ---

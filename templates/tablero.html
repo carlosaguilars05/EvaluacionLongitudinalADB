@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block title %}Tablero Ejecutivo - Gestión Clínica{% endblock %}
+
+{% block extra_head %}
+<script src="https://code.highcharts.com/highcharts.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="contenedor">
+    <div class="encabezado-seccion">
+        <div>
+            <h1>Tablero Ejecutivo Anonimizado (Highcharts + ETL)</h1>
+            <p class="subtitulo-fuente">
+                Indicadores agregados sin exposición de datos clínicos privados (PII excluida).
+                Datos alimentados desde <strong>PostgreSQL (SPs con Tablas Temporales)</strong> y <strong>MongoDB Atlas</strong> vía Jinja2.
+            </p>
+        </div>
+        <div class="barra-descargas">
+            <form action="{{ url_for('ejecutar_etl') }}" method="POST" style="display:inline;">
+                <button type="submit" class="btn btn-primario">▶ Ejecutar Pipeline ETL</button>
+            </form>
+            <a href="{{ url_for('descargar_etl', archivo='analisis_longitudinal_etl.xlsx') }}" class="btn btn-excel">↓ ETL Excel (.xlsx)</a>
+            <a href="{{ url_for('descargar_etl', archivo='dataset_clinico_anonimizado.csv') }}" class="btn btn-csv">↓ ETL CSV</a>
+        </div>
+    </div>
+
+    {% if resumen_etl %}
+    {% set est = resumen_etl.get('analisis_estadistico', {}) %}
+    <div class="tarjeta-clinica" style="border-left-color: #10b981;">
+        <div class="encabezado-seccion">
+            <strong>Resumen del Pipeline ETL (Preprocesamiento y Análisis Anonimizado)</strong>
+            <span class="subtitulo-fuente">Última ejecución: {{ resumen_etl.get('fecha_ejecucion_utc', '') }}</span>
+        </div>
+        <div class="dashboard-grid" style="margin-top: 1rem;">
+            <div class="tarjeta-metrica" style="padding: 1rem; border-top-color: #10b981;">
+                <h3>Adherencia Promedio</h3>
+                <div class="numero" style="font-size: 2rem; color: #047857;">{{ est.get('tasa_adherencia_promedio_pct', 0) }}%</div>
+            </div>
+            <div class="tarjeta-metrica" style="padding: 1rem; border-top-color: #2563eb;">
+                <h3>Promedio Escalas</h3>
+                <div class="numero" style="font-size: 2rem;">{{ est.get('promedio_global_instrumentos', 0) }}</div>
+            </div>
+            <div class="tarjeta-metrica" style="padding: 1rem; border-top-color: #0ea5e9;">
+                <h3>Sueño Promedio</h3>
+                <div class="numero" style="font-size: 2rem; color: #0369a1;">{{ est.get('sueno_promedio_horas', 0) }} h</div>
+            </div>
+            <div class="tarjeta-metrica" style="padding: 1rem; border-top-color: #f59e0b;">
+                <h3>Correlación Sueño / Ánimo</h3>
+                <div class="numero" style="font-size: 2rem; color: #b45309;">{{ est.get('correlacion_sueno_vs_intensidad', 'N/D') }}</div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="grid-graficas">
+        <div class="tarjeta-grafica">
+            <div id="hc-cohorte" class="caja-highcharts"></div>
+        </div>
+        <div class="tarjeta-grafica">
+            <div id="hc-ranking" class="caja-highcharts"></div>
+        </div>
+        <div class="tarjeta-grafica">
+            <div id="hc-tendencia" class="caja-highcharts"></div>
+        </div>
+        <div class="tarjeta-grafica">
+            <div id="hc-estados" class="caja-highcharts"></div>
+        </div>
+    </div>
+
+    <div class="tarjeta-grafica" style="margin-top: 1.5rem;">
+        <div id="hc-alertas" class="caja-highcharts"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+    const datos = {{ datos_graficas | tojson }};
+
+    Highcharts.chart('hc-cohorte', {
+        chart: { type: 'column' },
+        title: { text: 'Sesiones por Cohorte Etaria y Modalidad (Anonimizado)' },
+        subtitle: { text: 'SP Temporal: sp_reporte_indicadores_anonimizados' },
+        xAxis: { categories: datos.cohortes, crosshair: true },
+        yAxis: { min: 0, title: { text: 'Total de Sesiones' } },
+        colors: ['#1e40af', '#0ea5e9', '#10b981'],
+        tooltip: { shared: true },
+        series: datos.series_cohorte,
+        credits: { enabled: false }
+    });
+
+    Highcharts.chart('hc-ranking', {
+        chart: { type: 'bar' },
+        title: { text: 'Ranking de Cumplimiento por Terapeuta (%)' },
+        subtitle: { text: 'SP Temporal + RANK() OVER: sp_reporte_ranking_terapeutas' },
+        xAxis: { categories: datos.ranking_nombres },
+        yAxis: { min: 0, max: 100, title: { text: '% de Sesiones Completadas' } },
+        series: [{
+            name: '% Cumplimiento',
+            data: datos.ranking_cumplimiento,
+            color: '#2563eb'
+        }],
+        credits: { enabled: false }
+    });
+
+    Highcharts.chart('hc-tendencia', {
+        chart: { type: 'areaspline' },
+        title: { text: 'Tendencia Mensual de Sesiones Clínicas' },
+        subtitle: { text: 'SP: sp_tablero_tendencia_mensual_sesiones' },
+        xAxis: { categories: datos.meses },
+        yAxis: { min: 0, title: { text: 'Cantidad de Sesiones' } },
+        tooltip: { shared: true },
+        plotOptions: { areaspline: { fillOpacity: 0.25 } },
+        series: [
+            { name: 'Completadas', data: datos.mes_completadas, color: '#10b981' },
+            { name: 'Programadas', data: datos.mes_programadas, color: '#2563eb' },
+            { name: 'Canceladas', data: datos.mes_canceladas, color: '#ef4444' }
+        ],
+        credits: { enabled: false }
+    });
+
+    Highcharts.chart('hc-estados', {
+        chart: { type: 'pie' },
+        title: { text: 'Distribución Global de Sesiones por Estado' },
+        subtitle: { text: 'SP: sp_tablero_sesiones_por_estado' },
+        tooltip: { pointFormat: '<b>{point.y}</b> sesiones ({point.percentage:.1f}%)' },
+        plotOptions: {
+            pie: {
+                innerSize: '45%',
+                dataLabels: { enabled: true, format: '{point.name}: {point.y}' }
+            }
+        },
+        colors: ['#2563eb', '#10b981', '#ef4444'],
+        series: [{
+            name: 'Sesiones',
+            colorByPoint: true,
+            data: datos.sesiones_estado
+        }],
+        credits: { enabled: false }
+    });
+
+    Highcharts.chart('hc-alertas', {
+        chart: { type: 'column' },
+        title: { text: 'Alertas Clínicas por Tipo (Pendientes vs Atendidas)' },
+        subtitle: { text: 'SP: sp_tablero_alertas_por_tipo' },
+        xAxis: { categories: datos.alertas_tipos },
+        yAxis: { min: 0, allowDecimals: false, title: { text: 'Número de Alertas' } },
+        plotOptions: { column: { stacking: 'normal' } },
+        series: [
+            { name: 'Pendientes', data: datos.alertas_pendientes, color: '#ef4444' },
+            { name: 'Atendidas', data: datos.alertas_atendidas, color: '#10b981' }
+        ],
+        credits: { enabled: false }
+    });
+})();
+</script>
+{% endblock %}

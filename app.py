@@ -11,12 +11,13 @@ Estructura del archivo:
   7. Módulo de Asignaciones (/asignaciones, vinculación terapeuta-paciente)
   8. Módulo de Agenda y Sesiones (/sesiones, agendar, reprogramar, cancelar, consulta SOAP)
   9. Módulo de Alertas Clínicas (/alertas, atención de alertas — vw_alertas_activas)
- 10. Módulo de Reportes Avanzados (/reportes — 4 SPs con tablas temporales y vistas vw_*)
+ 10. Módulo de Reportes Avanzados y Descargas (/reportes — CSV/Excel/PDF, SPs temporales y vw_*)
  11. Módulo de Auditoría (/auditoria — vw_reporte_auditoria, Solo Admin)
  12. Módulo de Planes Terapéuticos y Objetivos (/planes, /objetivos)
  13. Módulo de Cuestionarios Psicométricos (/instrumentos — PG + MongoDB Atlas)
- 14. Módulo de Bitácoras Emocionales (/bitacoras — Privacidad clínica PG + MongoDB Atlas)
- 15. Punto de Entrada (__main__)
+ 14. Módulo de Bitácoras Emocionales (/bitacoras — Highcharts emocional + MongoDB Atlas)
+ 15. Tableros Interactivos Highcharts y Pipeline ETL (/tablero, /seguimiento, /etl)
+ 16. Punto de Entrada (__main__)
 """
 
 from datetime import datetime, timezone
@@ -25,12 +26,14 @@ import os
 import secrets
 
 from dotenv import load_dotenv
-from flask import Flask, flash, redirect, render_template, request, session, url_for
+from flask import Flask, Response, flash, redirect, render_template, request, send_from_directory, session, url_for
 import psycopg
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import clinica_soap
+from etl import pipeline_clinico as pipeline_etl
 import mongo_db
+import reportes_export
 
 
 # ==============================================================================
@@ -808,12 +811,10 @@ def atender_alerta(id_alerta):
 
 
 # ==============================================================================
-# 10. Módulo de Reportes Avanzados (4 SPs con Tablas Temporales + Vistas vw_*)
+# 10. Módulo de Reportes Avanzados y Descargas (CSV / Excel / PDF — SPs + vw_*)
 # ==============================================================================
-@app.route("/reportes")
-@rol_requerido(1, 2)
-def reportes():
-    rol = session.get("usuario_rol")
+def _obtener_datos_reporte(rol, vista_solicitada, incluir_auditoria=False):
+    """Resuelve pestañas permitidas por rol y ejecuta el SP correspondiente (R1)."""
     filtro_terapeuta = None if rol == 1 else session.get("terapeuta_id")
 
     if rol == 1:
@@ -837,13 +838,14 @@ def reportes():
         vista_default = "evolucion"
 
     claves_validas = {k for k, _ in vistas_permitidas}
-    vista_actual = request.args.get("vista", vista_default)
-    if vista_actual not in claves_validas:
-        vista_actual = vista_default
+    if incluir_auditoria and rol == 1:
+        claves_validas.add("auditoria")
 
+    vista_actual = vista_solicitada if vista_solicitada in claves_validas else vista_default
     filas = []
     columnas = []
     fuente_bd = ""
+    titulo = vista_actual
 
     with conectar() as conexion:
         with conexion.cursor() as cur:
@@ -853,49 +855,74 @@ def reportes():
                 filas = cur.fetchall()
                 columnas = ["Rango Etario", "Modalidad", "Pacientes Únicos", "Total Sesiones", "% Completadas", "Promedio Escala"]
                 fuente_bd = "SP con Tabla Temporal: sp_reporte_indicadores_anonimizados (sin PII)"
+                titulo = "Indicadores Anonimizados"
             elif vista_actual == "ranking":
                 cur.execute("CALL sp_reporte_ranking_terapeutas('cursor_rep', NULL)")
                 cur.execute("FETCH ALL FROM cursor_rep")
                 filas = cur.fetchall()
                 columnas = ["Posición", "Terapeuta", "Cédula", "Especialidades", "Pacientes Activos", "Sesiones", "Completadas", "Canceladas", "% Cumplimiento"]
                 fuente_bd = "SP con Tabla Temporal + RANK() OVER: sp_reporte_ranking_terapeutas (sobre vw_directorio_terapeutas)"
+                titulo = "Ranking de Terapeutas"
             elif vista_actual == "evolucion":
                 cur.execute("CALL sp_reporte_evolucion_longitudinal(%s, 'cursor_rep', NULL)", (filtro_terapeuta,))
                 cur.execute("FETCH ALL FROM cursor_rep")
                 filas = cur.fetchall()
                 columnas = ["Paciente", "Instrumento", "Dimensión", "Fecha", "Puntuación", "Previa (LAG)", "Cambio (Δ)", "Promedio (AVG OVER)", "Clasificación"]
                 fuente_bd = "SP con Tabla Temporal + LAG/AVG OVER: sp_reporte_evolucion_longitudinal (sobre vw_resultados_instrumentos)"
+                titulo = "Evolución Longitudinal"
             elif vista_actual == "planes":
                 cur.execute("CALL sp_reporte_avance_planes(%s, 'cursor_rep', NULL)", (filtro_terapeuta,))
                 cur.execute("FETCH ALL FROM cursor_rep")
                 filas = cur.fetchall()
                 columnas = ["ID Plan", "Paciente", "Terapeuta", "Estado Plan", "Objetivos", "Logrados", "Avance Promedio (%)", "Fecha Inicio"]
                 fuente_bd = "SP con Tabla Temporal + CTE: sp_reporte_avance_planes"
+                titulo = "Avance de Planes Terapéuticos"
             elif vista_actual == "directorio_pacientes":
                 cur.execute("CALL sp_consultar_directorio_pacientes('cursor_rep', NULL)")
                 cur.execute("FETCH ALL FROM cursor_rep")
                 filas = cur.fetchall()
                 columnas = ["ID", "Nombre Completo", "Teléfono", "Correo", "Estatus", "Fecha Registro"]
                 fuente_bd = "Vista vw_directorio_pacientes (vía sp_consultar_directorio_pacientes)"
+                titulo = "Directorio de Pacientes"
             elif vista_actual == "directorio_terapeutas":
                 cur.execute("CALL sp_consultar_directorio_terapeutas('cursor_rep', NULL)")
                 cur.execute("FETCH ALL FROM cursor_rep")
                 filas = cur.fetchall()
                 columnas = ["ID", "Terapeuta", "Cédula Profesional", "Especialidades", "Estatus"]
                 fuente_bd = "Vista vw_directorio_terapeutas (vía sp_consultar_directorio_terapeutas)"
+                titulo = "Directorio de Terapeutas"
             elif vista_actual == "progreso":
                 cur.execute("CALL sp_consultar_progreso_clinico(%s, 'cursor_rep', NULL)", (filtro_terapeuta,))
                 cur.execute("FETCH ALL FROM cursor_rep")
                 filas = cur.fetchall()
                 columnas = ["Paciente", "Objetivo Terapéutico", "Estado", "Avance Actual (%)", "Última Actualización", "Comentario"]
                 fuente_bd = "Vista vw_progreso_clinico (vía sp_consultar_progreso_clinico)"
+                titulo = "Progreso Clínico de Objetivos"
             elif vista_actual == "instrumentos":
                 cur.execute("CALL sp_consultar_resultados_instrumentos(%s, 'cursor_rep', NULL)", (filtro_terapeuta,))
                 cur.execute("FETCH ALL FROM cursor_rep")
                 filas = cur.fetchall()
                 columnas = ["ID Aplicación", "Instrumento", "Paciente", "Dimensión Evaluada", "Puntuación Bruta", "Fecha Respuesta"]
                 fuente_bd = "Vista vw_resultados_instrumentos (vía sp_consultar_resultados_instrumentos)"
+                titulo = "Resultados de Instrumentos Psicométricos"
+            elif vista_actual == "auditoria":
+                cur.execute("CALL sp_consultar_auditoria(200, 'cursor_rep', NULL)")
+                cur.execute("FETCH ALL FROM cursor_rep")
+                filas = cur.fetchall()
+                columnas = ["ID", "Fecha / Hora", "Usuario Responsable", "Acción", "Módulo", "Tabla", "IP", "Resultado"]
+                fuente_bd = "Vista vw_reporte_auditoria (vía sp_consultar_auditoria)"
+                titulo = "Bitácora de Auditoría del Sistema"
 
+    return vistas_permitidas, vista_actual, titulo, fuente_bd, columnas, filas
+
+
+@app.route("/reportes")
+@rol_requerido(1, 2)
+def reportes():
+    rol = session.get("usuario_rol")
+    vistas_permitidas, vista_actual, _, fuente_bd, columnas, filas = _obtener_datos_reporte(
+        rol, request.args.get("vista")
+    )
     return render_template(
         "reportes.html",
         vistas_permitidas=vistas_permitidas,
@@ -903,6 +930,44 @@ def reportes():
         columnas=columnas,
         filas=filas,
         fuente_bd=fuente_bd,
+    )
+
+
+@app.route("/reportes/descargar/<vista>/<formato>")
+@rol_requerido(1, 2)
+def descargar_reporte(vista, formato):
+    formato = formato.lower()
+    if formato not in ("csv", "xlsx", "pdf"):
+        flash("Formato de descarga no soportado (usa CSV, XLSX o PDF).", "error")
+        return redirect(url_for("reportes"))
+
+    rol = session.get("usuario_rol")
+    if vista == "auditoria" and rol != 1:
+        flash("Acceso denegado: la auditoría es exclusiva del Administrador.", "error")
+        return redirect(url_for("reportes"))
+
+    _, vista_real, titulo, fuente_bd, columnas, filas = _obtener_datos_reporte(
+        rol, vista, incluir_auditoria=True
+    )
+    nombre_base = f"reporte_{vista_real}"
+
+    if formato == "csv":
+        contenido = reportes_export.generar_csv_bytes(columnas, filas)
+        mimetype = "text/csv; charset=utf-8"
+        ext = "csv"
+    elif formato == "xlsx":
+        contenido = reportes_export.generar_excel_bytes(titulo, fuente_bd, columnas, filas)
+        mimetype = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        ext = "xlsx"
+    else:
+        contenido = reportes_export.generar_pdf_bytes(titulo, fuente_bd, columnas, filas)
+        mimetype = "application/pdf"
+        ext = "pdf"
+
+    return Response(
+        contenido,
+        mimetype=mimetype,
+        headers={"Content-Disposition": f'attachment; filename="{nombre_base}.{ext}"'},
     )
 
 
@@ -1301,9 +1366,11 @@ def detalle_instrumento(id_aplicacion):
 def bitacoras():
     id_paciente = session.get("paciente_id")
     entradas = mongo_db.listar_bitacoras_paciente(id_paciente, limite=50)
+    serie_emocional = mongo_db.obtener_serie_emocional_paciente(id_paciente)
     return render_template(
         "bitacoras.html",
         entradas=entradas,
+        serie_emocional=serie_emocional,
         nombre_paciente=session.get("usuario_correo"),
         puede_crear=True,
     )
@@ -1367,16 +1434,175 @@ def bitacoras_paciente(id_paciente):
         return redirect(url_for("mis_pacientes"))
 
     entradas = mongo_db.listar_bitacoras_paciente(id_paciente, limite=50)
+    serie_emocional = mongo_db.obtener_serie_emocional_paciente(id_paciente)
     return render_template(
         "bitacoras.html",
         entradas=entradas,
+        serie_emocional=serie_emocional,
         nombre_paciente=nombre_paciente,
         puede_crear=False,
     )
 
 
 # ==============================================================================
-# 15. Punto de Entrada
+# 15. Tableros Interactivos con Highcharts y Pipeline ETL (100% Jinja2 | tojson)
+# ==============================================================================
+@app.route("/tablero")
+@rol_requerido(1)
+def tablero():
+    """Tablero Ejecutivo Anonimizado del Administrador con 5 gráficas Highcharts + resumen ETL."""
+    with conectar() as conexion:
+        with conexion.cursor() as cur:
+            cur.execute("CALL sp_reporte_indicadores_anonimizados('c_t_anon', NULL)")
+            cur.execute("FETCH ALL FROM c_t_anon")
+            anon_rows = cur.fetchall()
+
+            cur.execute("CALL sp_reporte_ranking_terapeutas('c_t_rank', NULL)")
+            cur.execute("FETCH ALL FROM c_t_rank")
+            rank_rows = cur.fetchall()
+
+            cur.execute("CALL sp_tablero_tendencia_mensual_sesiones('c_t_mes', NULL)")
+            cur.execute("FETCH ALL FROM c_t_mes")
+            mes_rows = cur.fetchall()
+
+            cur.execute("CALL sp_tablero_sesiones_por_estado('c_t_est', NULL)")
+            cur.execute("FETCH ALL FROM c_t_est")
+            est_rows = cur.fetchall()
+
+            cur.execute("CALL sp_tablero_alertas_por_tipo('c_t_al', NULL)")
+            cur.execute("FETCH ALL FROM c_t_al")
+            al_rows = cur.fetchall()
+
+    # Serie 1: Indicadores anonimizados por cohorte y modalidad
+    cohortes = sorted({r[0] for r in anon_rows})
+    mapa_mod = {}
+    for rango, modalidad, _, total_ses, _, _ in anon_rows:
+        mapa_mod.setdefault(modalidad, {})[rango] = int(total_ses)
+    series_cohorte = [
+        {"name": mod, "data": [mapa_mod[mod].get(c, 0) for c in cohortes]}
+        for mod in sorted(mapa_mod.keys())
+    ]
+
+    datos_graficas = {
+        "cohortes": cohortes,
+        "series_cohorte": series_cohorte,
+        "ranking_nombres": [r[1] for r in rank_rows],
+        "ranking_cumplimiento": [float(r[8]) for r in rank_rows],
+        "ranking_completadas": [int(r[6]) for r in rank_rows],
+        "meses": [r[0] for r in mes_rows],
+        "mes_completadas": [int(r[1]) for r in mes_rows],
+        "mes_programadas": [int(r[2]) for r in mes_rows],
+        "mes_canceladas": [int(r[3]) for r in mes_rows],
+        "sesiones_estado": [{"name": r[0], "y": int(r[1])} for r in est_rows],
+        "alertas_tipos": [r[0] for r in al_rows],
+        "alertas_pendientes": [int(r[1]) for r in al_rows],
+        "alertas_atendidas": [int(r[2]) for r in al_rows],
+    }
+
+    resumen_etl = pipeline_etl.leer_ultimo_resumen_etl()
+    return render_template("tablero.html", datos_graficas=datos_graficas, resumen_etl=resumen_etl)
+
+
+@app.route("/etl/ejecutar", methods=["POST"])
+@rol_requerido(1)
+def ejecutar_etl():
+    """Ejecuta el Pipeline ETL híbrido (PostgreSQL SP + MongoDB Atlas) desde el tablero Admin."""
+    try:
+        resumen, _ = pipeline_etl.ejecutar_pipeline_etl()
+        est = resumen["analisis_estadistico"]
+        flash(
+            f"Pipeline ETL ejecutado con éxito ({resumen['fecha_ejecucion_utc']}): "
+            f"adherencia promedio {est['tasa_adherencia_promedio_pct']}%, "
+            f"correlación sueño/intensidad {est['correlacion_sueno_vs_intensidad']}.",
+            "success",
+        )
+    except Exception as exc:
+        flash(f"Error al ejecutar el Pipeline ETL: {exc}", "error")
+    return redirect(url_for("tablero"))
+
+
+@app.route("/etl/descargar/<archivo>")
+@rol_requerido(1)
+def descargar_etl(archivo):
+    archivos_permitidos = {
+        pipeline_etl.CSV_FILENAME,
+        pipeline_etl.XLSX_FILENAME,
+        pipeline_etl.JSON_FILENAME,
+    }
+    if archivo not in archivos_permitidos:
+        flash("Archivo ETL no autorizado.", "error")
+        return redirect(url_for("tablero"))
+
+    ruta = pipeline_etl.OUTPUT_DIR / archivo
+    if not ruta.is_file():
+        pipeline_etl.ejecutar_pipeline_etl()
+
+    return send_from_directory(pipeline_etl.OUTPUT_DIR, archivo, as_attachment=True)
+
+
+@app.route("/seguimiento/<int:id_paciente>")
+@rol_requerido(2)
+def seguimiento_paciente(id_paciente):
+    """Tablero Clínico Longitudinal con 4 gráficas Highcharts (Solo Terapeuta propietario)."""
+    with conectar() as conexion:
+        with conexion.cursor() as cur:
+            cur.execute(
+                "CALL sp_validar_propiedad_paciente(%s, %s, NULL, NULL, NULL)",
+                (id_paciente, session.get("terapeuta_id")),
+            )
+            autorizado, nombre_paciente, msg_val = cur.fetchone()
+            if not autorizado:
+                flash(msg_val, "error")
+                return redirect(url_for("mis_pacientes"))
+
+            cur.execute(
+                "CALL sp_seguimiento_instrumentos_paciente(%s, 'c_seg_inst', NULL)",
+                (id_paciente,),
+            )
+            cur.execute("FETCH ALL FROM c_seg_inst")
+            inst_rows = cur.fetchall()
+
+            cur.execute(
+                "CALL sp_seguimiento_objetivos_paciente(%s, 'c_seg_obj', NULL)",
+                (id_paciente,),
+            )
+            cur.execute("FETCH ALL FROM c_seg_obj")
+            obj_rows = cur.fetchall()
+
+    # Agrupar puntuaciones psicométricas por serie (Instrumento — Dimensión) sobre fechas ordenadas
+    fechas_inst = sorted({r[0] for r in inst_rows})
+    series_map = {}
+    for fecha, inst, dim, puntaje in inst_rows:
+        clave = f"{inst} — {dim}"
+        series_map.setdefault(clave, {})[fecha] = float(puntaje)
+    series_instrumentos = [
+        {"name": nombre_serie, "data": [vals.get(f, None) for f in fechas_inst]}
+        for nombre_serie, vals in series_map.items()
+    ]
+
+    serie_emocional = mongo_db.obtener_serie_emocional_paciente(id_paciente)
+
+    datos_seguimiento = {
+        "fechas_instrumentos": fechas_inst,
+        "series_instrumentos": series_instrumentos,
+        "objetivos_nombres": [f"Plan #{r[0]}: {r[1]}" for r in obj_rows],
+        "objetivos_avances": [float(r[3]) for r in obj_rows],
+        "objetivos_estados": [r[2] for r in obj_rows],
+        "emocional": serie_emocional,
+    }
+
+    return render_template(
+        "seguimiento.html",
+        id_paciente=id_paciente,
+        nombre_paciente=nombre_paciente,
+        datos_seguimiento=datos_seguimiento,
+        total_mediciones=len(inst_rows),
+        total_objetivos=len(obj_rows),
+    )
+
+
+# ==============================================================================
+# 16. Punto de Entrada
 # ==============================================================================
 if __name__ == "__main__":
     ok, msg = verificar_conexion_bd()

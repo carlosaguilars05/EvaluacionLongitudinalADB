@@ -207,7 +207,7 @@ def parse_sql_catalog(sql_files: List[Path]) -> Dict[str, object]:
 
 
 def collect_defined_names(tree: ast.AST) -> Set[str]:
-    names: Set[str] = set(dir(builtins))
+    names: Set[str] = set(dir(builtins)) | {"__file__", "__name__", "__doc__", "__package__", "__spec__"}
     for node in ast.walk(tree):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
             names.add(node.name)

@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block title %}Seguimiento Longitudinal — {{ nombre_paciente }}{% endblock %}
+
+{% block extra_head %}
+<script src="https://code.highcharts.com/highcharts.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="contenedor">
+    <div class="encabezado-seccion">
+        <div>
+            <h1>Seguimiento Longitudinal — {{ nombre_paciente }}</h1>
+            <p class="subtitulo-fuente">
+                Integración híbrida en vivo: puntuaciones y objetivos desde <strong>PostgreSQL (SPs)</strong> +
+                bitácora emocional desde <strong>MongoDB Atlas</strong>, renderizados en Highcharts vía Jinja2.
+            </p>
+        </div>
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <a href="{{ url_for('bitacoras_paciente', id_paciente=id_paciente) }}" class="btn btn-primario">Ver Bitácora Completa</a>
+            <a href="{{ url_for('planes') }}" class="btn btn-editar">Planes</a>
+            <a href="{{ url_for('mis_pacientes') }}" class="btn btn-secundario">← Mis Pacientes</a>
+        </div>
+    </div>
+
+    <div class="dashboard-grid" style="margin-top: 1.25rem;">
+        <div class="tarjeta-metrica" style="padding: 1rem;">
+            <h3>Mediciones Psicométricas</h3>
+            <div class="numero" style="font-size: 2.1rem;">{{ total_mediciones }}</div>
+        </div>
+        <div class="tarjeta-metrica" style="padding: 1rem; border-top-color: #0ea5e9;">
+            <h3>Entradas en Bitácora (MongoDB)</h3>
+            <div class="numero" style="font-size: 2.1rem; color: #0369a1;">{{ datos_seguimiento.emocional.fechas | length }}</div>
+        </div>
+        <div class="tarjeta-metrica destacada" style="padding: 1rem;">
+            <h3>Objetivos Terapéuticos</h3>
+            <div class="numero" style="font-size: 2.1rem;">{{ total_objetivos }}</div>
+        </div>
+    </div>
+
+    <div class="grid-graficas">
+        <div class="tarjeta-grafica">
+            <div id="hc-instrumentos" class="caja-highcharts"></div>
+        </div>
+        <div class="tarjeta-grafica">
+            <div id="hc-emocional" class="caja-highcharts"></div>
+        </div>
+        <div class="tarjeta-grafica">
+            <div id="hc-objetivos" class="caja-highcharts"></div>
+        </div>
+        <div class="tarjeta-grafica">
+            <div id="hc-emociones-pie" class="caja-highcharts"></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+    const seg = {{ datos_seguimiento | tojson }};
+
+    Highcharts.chart('hc-instrumentos', {
+        chart: { type: 'line' },
+        title: { text: 'Evolución Longitudinal de Escalas Psicométricas' },
+        subtitle: { text: 'PostgreSQL SP: sp_seguimiento_instrumentos_paciente (umbral alerta = 15)' },
+        xAxis: { categories: seg.fechas_instrumentos },
+        yAxis: {
+            min: 0,
+            max: 25,
+            title: { text: 'Puntuación Bruta' },
+            plotLines: [{
+                value: 15,
+                color: '#ef4444',
+                dashStyle: 'Dash',
+                width: 2,
+                label: { text: 'Umbral Alerta Clínica (15)', style: { color: '#b91c1c', fontWeight: 'bold' } }
+            }]
+        },
+        tooltip: { shared: true },
+        series: seg.series_instrumentos.length ? seg.series_instrumentos : [{ name: 'Sin mediciones', data: [] }],
+        credits: { enabled: false }
+    });
+
+    Highcharts.chart('hc-emocional', {
+        chart: { type: 'spline' },
+        title: { text: 'Tendencia de Bitácora Emocional (MongoDB Atlas)' },
+        subtitle: { text: 'Intensidad emocional (1-10), Energía (1-10) y Horas de Sueño' },
+        xAxis: { categories: seg.emocional.fechas },
+        yAxis: { min: 0, max: 12, title: { text: 'Escala / Horas' } },
+        tooltip: { shared: true },
+        series: [
+            { name: 'Intensidad Emocional (1-10)', data: seg.emocional.intensidades, color: '#ef4444' },
+            { name: 'Energía (1-10)', data: seg.emocional.energias, color: '#10b981' },
+            { name: 'Horas de Sueño', data: seg.emocional.sueno_horas, color: '#2563eb' }
+        ],
+        credits: { enabled: false }
+    });
+
+    Highcharts.chart('hc-objetivos', {
+        chart: { type: 'bar' },
+        title: { text: 'Avance de Objetivos Terapéuticos (%)' },
+        subtitle: { text: 'PostgreSQL SP: sp_seguimiento_objetivos_paciente' },
+        xAxis: { categories: seg.objetivos_nombres },
+        yAxis: { min: 0, max: 100, title: { text: 'Porcentaje de Avance (%)' } },
+        series: [{
+            name: 'Avance (%)',
+            data: seg.objetivos_avances,
+            color: '#10b981'
+        }],
+        credits: { enabled: false }
+    });
+
+    Highcharts.chart('hc-emociones-pie', {
+        chart: { type: 'pie' },
+        title: { text: 'Distribución de Estados de Ánimo Registrados' },
+        subtitle: { text: 'MongoDB Atlas: bitacoras_emocionales' },
+        tooltip: { pointFormat: '<b>{point.y}</b> entradas ({point.percentage:.1f}%)' },
+        plotOptions: {
+            pie: {
+                innerSize: '45%',
+                dataLabels: { enabled: true, format: '{point.name}: {point.y}' }
+            }
+        },
+        series: [{
+            name: 'Registros',
+            colorByPoint: true,
+            data: seg.emocional.distribucion_emociones
+        }],
+        credits: { enabled: false }
+    });
+})();
+</script>
+{% endblock %}

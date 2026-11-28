@@ -14,6 +14,7 @@
             {% set rol = session.get('usuario_rol') %}
             {% if rol == 1 %}
                 <a href="{{ url_for('principal') }}">Inicio</a>
+                <a href="{{ url_for('tablero') }}">Tablero</a>
                 <a href="{{ url_for('pacientes') }}">Pacientes</a>
                 <a href="{{ url_for('terapeutas') }}">Terapeutas</a>
                 <a href="{{ url_for('asignaciones') }}">Asignaciones</a>

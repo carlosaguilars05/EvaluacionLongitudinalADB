@@ -17,7 +17,12 @@
                 </span>
             </p>
         </div>
-        <a href="{{ url_for('planes') }}" class="btn btn-secundario">← Volver a Planes</a>
+        <div style="display: flex; gap: 0.5rem;">
+            {% if rol == 2 %}
+                <a href="{{ url_for('seguimiento_paciente', id_paciente=plan[2]) }}" class="btn" style="background-color: #10b981; color: white;">Ver Gráficas de Seguimiento</a>
+            {% endif %}
+            <a href="{{ url_for('planes') }}" class="btn btn-secundario">← Volver a Planes</a>
+        </div>
     </div>
 
     <div class="tarjeta-clinica">

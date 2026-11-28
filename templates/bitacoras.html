@@ -2,6 +2,10 @@
 
 {% block title %}Bitácora Emocional - Gestión Clínica{% endblock %}
 
+{% block extra_head %}
+<script src="https://code.highcharts.com/highcharts.js"></script>
+{% endblock %}
+
 {% block content %}
 <div class="contenedor">
     <div class="encabezado-seccion">
@@ -9,13 +13,24 @@
             <h1>{% if puede_crear %}Mi Bitácora Emocional{% else %}Bitácora Emocional — {{ nombre_paciente }}{% endif %}</h1>
             <p class="subtitulo-fuente">
                 Contenido clínico confidencial almacenado en <strong>MongoDB Atlas</strong> (<code>bitacoras_emocionales</code>)
-                y referenciado en PostgreSQL (<code>referencia_bitacora</code>). Solo visible para el paciente y su terapeuta asignado.
+                y referenciado en PostgreSQL (<code>referencia_bitacora</code>). Cada registro actualiza automáticamente la gráfica emocional.
             </p>
         </div>
         {% if not puede_crear %}
             <a href="{{ url_for('mis_pacientes') }}" class="btn btn-secundario">← Volver a Mis Pacientes</a>
         {% endif %}
     </div>
+
+    {% if serie_emocional and serie_emocional.fechas %}
+    <div class="grid-graficas">
+        <div class="tarjeta-grafica">
+            <div id="hc-bitacora-tendencia" class="caja-highcharts"></div>
+        </div>
+        <div class="tarjeta-grafica">
+            <div id="hc-bitacora-estados" class="caja-highcharts"></div>
+        </div>
+    </div>
+    {% endif %}
 
     {% if puede_crear %}
     <div class="tarjeta-clinica" style="border-left-color: #10b981;">
@@ -115,4 +130,48 @@
     <p class="subtitulo-fuente" style="margin-top: 1rem;">Aún no hay entradas registradas en esta bitácora emocional.</p>
     {% endfor %}
 </div>
+{% endblock %}
+
+{% block extra_scripts %}
+{% if serie_emocional and serie_emocional.fechas %}
+<script>
+(function () {
+    const serie = {{ serie_emocional | tojson }};
+
+    Highcharts.chart('hc-bitacora-tendencia', {
+        chart: { type: 'spline' },
+        title: { text: 'Evolución Emocional Longitudinal (Bitácora)' },
+        subtitle: { text: 'Alimentada en tiempo real desde MongoDB Atlas vía Jinja2' },
+        xAxis: { categories: serie.fechas },
+        yAxis: { min: 0, max: 12, title: { text: 'Escala (1-10) / Horas' } },
+        tooltip: { shared: true },
+        series: [
+            { name: 'Intensidad Emocional (1-10)', data: serie.intensidades, color: '#ef4444' },
+            { name: 'Energía (1-10)', data: serie.energias, color: '#10b981' },
+            { name: 'Horas de Sueño', data: serie.sueno_horas, color: '#2563eb' }
+        ],
+        credits: { enabled: false }
+    });
+
+    Highcharts.chart('hc-bitacora-estados', {
+        chart: { type: 'pie' },
+        title: { text: 'Frecuencia de Estados de Ánimo' },
+        subtitle: { text: 'MongoDB Atlas: bitacoras_emocionales' },
+        tooltip: { pointFormat: '<b>{point.y}</b> registros ({point.percentage:.1f}%)' },
+        plotOptions: {
+            pie: {
+                innerSize: '45%',
+                dataLabels: { enabled: true, format: '{point.name}: {point.y}' }
+            }
+        },
+        series: [{
+            name: 'Registros',
+            colorByPoint: true,
+            data: serie.distribucion_emociones
+        }],
+        credits: { enabled: false }
+    });
+})();
+</script>
+{% endif %}
 {% endblock %}

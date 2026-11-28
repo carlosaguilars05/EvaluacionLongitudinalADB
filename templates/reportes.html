@@ -9,6 +9,11 @@
             <h1>Centro de Reportes y Vistas Clínicas</h1>
             <p class="subtitulo-fuente">{{ fuente_bd }}</p>
         </div>
+        <div class="barra-descargas">
+            <a href="{{ url_for('descargar_reporte', vista=vista_actual, formato='csv') }}" class="btn btn-csv">↓ Descargar CSV</a>
+            <a href="{{ url_for('descargar_reporte', vista=vista_actual, formato='xlsx') }}" class="btn btn-excel">↓ Descargar Excel</a>
+            <a href="{{ url_for('descargar_reporte', vista=vista_actual, formato='pdf') }}" class="btn btn-pdf">↓ Descargar PDF</a>
+        </div>
     </div>
 
     <div class="tabs-reportes">

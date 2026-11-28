@@ -344,6 +344,47 @@ th {
     background-color: #cbd5e1;
 }
 
+.grid-graficas {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+    gap: 1.5rem;
+    margin-top: 1.5rem;
+}
+
+.tarjeta-grafica {
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-top: 4px solid #1e40af;
+    border-radius: 8px;
+    padding: 1.15rem;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+}
+
+.caja-highcharts {
+    width: 100%;
+    min-height: 320px;
+}
+
+.barra-descargas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.btn-csv { background-color: #0f766e; color: white; }
+.btn-csv:hover { background-color: #115e59; }
+.btn-excel { background-color: #15803d; color: white; }
+.btn-excel:hover { background-color: #166534; }
+.btn-pdf { background-color: #b91c1c; color: white; }
+.btn-pdf:hover { background-color: #991b1b; }
+
+@media (max-width: 600px) {
+    .grid-graficas {
+        grid-template-columns: 1fr;
+    }
+}
+
 @media (max-width: 768px) {
     nav {
         padding: 1rem;
