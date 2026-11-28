@@ -37,7 +37,8 @@ $ExcludedDirs = @(
     ".pytest_cache",
     "dist",
     ".vscode",
-    ".idea"
+    ".idea",
+    ".agents"
 )
 
 $ExcludedFilePatterns = @(
@@ -52,7 +53,11 @@ $ExcludedFilePatterns = @(
     ".env.local",
     ".env.*.local",
     ".DS_Store",
-    "Thumbs.db"
+    "Thumbs.db",
+    "~$*",
+    "AGENTS.md",
+    "CONTEXTO_AUDITORIA_RUBRICA_E_INSTRUCCIONES.md",
+    "DOCUMENTACION_FINAL_EQUIPO01.md"
 )
 
 if ($SoloEsenciales) {
@@ -144,13 +149,13 @@ if ($SoloEsenciales) {
     }
 }
 
-# 3. Verificación de seguridad anti-secretos antes de comprimir
+# 3. Verificación de seguridad anti-secretos y limpieza antes de comprimir
 $LeakedEnv = Get-ChildItem -Path $StageDir -Recurse -Force -File | Where-Object {
-    $_.Name -eq ".env" -or $_.Name -like ".env.*.local" -or $_.Name -eq ".env.local"
+    $_.Name -eq ".env" -or $_.Name -like ".env.*.local" -or $_.Name -eq ".env.local" -or $_.Name -eq "AGENTS.md" -or $_.Name -like "~`$*"
 }
 if ($LeakedEnv) {
     Remove-Item -Recurse -Force $StageDir
-    throw "ABORTADO POR SEGURIDAD: Se detectó un archivo .env dentro del paquete."
+    throw "ABORTADO POR SEGURIDAD: Se detectó un archivo prohibido (.env, AGENTS.md o temporal Word) dentro del paquete."
 }
 
 # 4. Generar .zip (y .tar.gz en modo completo)

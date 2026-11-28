@@ -6,6 +6,7 @@
 <div class="contenedor">
     <h1>Programar Nueva Sesión</h1>
     <form action="{{ url_for('registra_sesion') }}" method="POST" style="margin-top: 1.5rem;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="grupo-form">
             <label for="id_asignacion">Vínculo Clínico (Terapeuta - Paciente):</label>
             <select id="id_asignacion" name="id_asignacion" required>

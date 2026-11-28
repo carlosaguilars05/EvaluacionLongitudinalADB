@@ -10,6 +10,7 @@
     </p>
 
     <form action="{{ url_for('reprogramar_sesion', id_sesion=sesion[0]) }}" method="POST" style="margin-top: 1.5rem;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="fila-form">
             <div class="grupo-form">
                 <label for="fecha">Nueva Fecha:</label>

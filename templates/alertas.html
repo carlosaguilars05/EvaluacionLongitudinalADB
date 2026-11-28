@@ -35,6 +35,7 @@
                     <td style="white-space: nowrap;">{{ a[5].strftime('%Y-%m-%d %H:%M') if a[5] else '' }}</td>
                     <td>
                         <form action="{{ url_for('atender_alerta', id_alerta=a[0]) }}" method="POST" style="display:inline;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="btn btn-primario" onclick="return confirm('¿Marcar esta alerta como atendida?');">Atender</button>
                         </form>
                     </td>

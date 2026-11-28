@@ -18,6 +18,7 @@
         </div>
         <div class="barra-descargas">
             <form action="{{ url_for('ejecutar_etl') }}" method="POST" style="display:inline;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button type="submit" class="btn btn-primario">▶ Ejecutar Pipeline ETL</button>
             </form>
             <a href="{{ url_for('descargar_etl', archivo='analisis_longitudinal_etl.xlsx') }}" class="btn btn-excel">↓ ETL Excel (.xlsx)</a>

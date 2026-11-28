@@ -6,6 +6,7 @@
 <div class="contenedor">
     <h1>Editar Datos del Paciente</h1>
     <form action="{{ url_for('actualizar') }}" method="POST" style="margin-top: 1.5rem;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="id_paciente" value="{{ Paciente[0] }}">
 
         <div class="grupo-form">

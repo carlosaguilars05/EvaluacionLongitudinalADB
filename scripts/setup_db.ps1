@@ -139,13 +139,13 @@ END
     if ($LASTEXITCODE -ne 0) { throw "Error al crear la base de datos `"$DbName`"." }
     Write-Host "  Base de datos `"$DbName`" creada con owner '$AppUser'." -ForegroundColor Green
 
-    Write-Host "[4/5] Restaurando respaldo $BackupFile..." -ForegroundColor Cyan
-    & $psql -h $DbHost -p $DbPort -U $AdminUser -d $DbName -v ON_ERROR_STOP=1 -f $BackupFile | Out-Null
+    Write-Host "[4/5] Restaurando respaldo $BackupFile como rol '$AppUser'..." -ForegroundColor Cyan
+    $env:PGPASSWORD = $appPass
+    & $psql -h $DbHost -p $DbPort -U $AppUser -d $DbName -v ON_ERROR_STOP=1 -f $BackupFile | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Error al restaurar $BackupFile." }
     Write-Host "  Respaldo restaurado exitosamente." -ForegroundColor Green
 
     Write-Host "[5/5] Verificando conexión con el rol '$AppUser' y validando objetos..." -ForegroundColor Cyan
-    $env:PGPASSWORD = $appPass
     $summaryQuery = @"
 SELECT
     (SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE') AS tablas,
@@ -167,6 +167,7 @@ SELECT
     $envContent = @"
 # Archivo generado localmente por scripts/setup_db.ps1 (NO subir a Git)
 FLASK_SECRET_KEY=$secretKey
+ETL_ANON_SALT=clinica-equipo01-salt-longitudinal-v1
 FLASK_DEBUG=true
 FLASK_HOST=127.0.0.1
 FLASK_PORT=5000

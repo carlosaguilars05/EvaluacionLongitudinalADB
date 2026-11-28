@@ -33,6 +33,7 @@
     <div class="tarjeta-clinica" style="border-left-color: #10b981;">
         <h2 style="color: #065f46; font-size: 1.05rem; margin-bottom: 0.75rem;">+ Agregar Nuevo Objetivo al Plan</h2>
         <form action="{{ url_for('crear_objetivo', id_plan=plan[0]) }}" method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="fila-form">
                 <div class="grupo-form">
                     <label for="nombre">Nombre del Objetivo:</label>
@@ -85,6 +86,7 @@
 
         {% if rol == 2 %}
         <form action="{{ url_for('registrar_avance_objetivo', id_objetivo=obj[0]) }}" method="POST" style="margin-top: 1rem; padding-top: 0.85rem; border-top: 1px solid #e2e8f0;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="fila-form">
                 <div class="grupo-form" style="max-width: 170px;">
                     <label for="pct_{{ obj[0] }}">Nuevo Avance (%):</label>

@@ -120,6 +120,102 @@ PLANTILLAS_INSTRUMENTOS = [
             {"codigo": "W5", "texto": "Comentario abierto: ¿Qué momento positivo destacas de esta semana?", "id_dimension_pg": 9, "tipo": "abierta"},
         ],
     },
+    {
+        "tipo_documento": "plantilla",
+        "id_instrumento_pg": 5,
+        "codigo": "BDI-II",
+        "nombre": "BDI-II (Depresión Cognitiva)",
+        "version": "v1.0",
+        "descripcion": "Inventario simulado de distorsiones cognitivas y estado de ánimo (0 a 3 por ítem).",
+        "escala": {"min": 0, "max": 3, "etiquetas": ["0 - Ausente", "1 - Leve", "2 - Moderado", "3 - Intenso"]},
+        "umbrales": {"leve": 5, "moderado": 10, "alerta_clinica": 15},
+        "preguntas": [
+            {"codigo": "B1", "texto": "Sensación de pesimismo respecto al futuro inmediato", "id_dimension_pg": 11, "tipo": "likert"},
+            {"codigo": "B2", "texto": "Autocrítica excesiva ante errores cotidianos", "id_dimension_pg": 11, "tipo": "likert"},
+            {"codigo": "B3", "texto": "Dificultad para tomar decisiones sencillas", "id_dimension_pg": 11, "tipo": "likert"},
+            {"codigo": "B4", "texto": "Comentario abierto: ¿Qué pensamiento automático apareció con mayor frecuencia?", "id_dimension_pg": 11, "tipo": "abierta"},
+        ],
+    },
+    {
+        "tipo_documento": "plantilla",
+        "id_instrumento_pg": 6,
+        "codigo": "BAI",
+        "nombre": "BAI (Inventario de Ansiedad)",
+        "version": "v1.0",
+        "descripcion": "Escala simulada de activación fisiológica y síntomas somáticos de ansiedad.",
+        "escala": {"min": 0, "max": 3, "etiquetas": ["0 - Nada", "1 - Levemente", "2 - Moderadamente", "3 - Severamente"]},
+        "umbrales": {"leve": 5, "moderado": 10, "alerta_clinica": 15},
+        "preguntas": [
+            {"codigo": "A1", "texto": "Sensación de tensión muscular o temblor en manos", "id_dimension_pg": 12, "tipo": "likert"},
+            {"codigo": "A2", "texto": "Palpitaciones o respiración acelerada en momentos de presión", "id_dimension_pg": 12, "tipo": "likert"},
+            {"codigo": "A3", "texto": "Dificultad para relajar el cuerpo al final del día", "id_dimension_pg": 12, "tipo": "likert"},
+            {"codigo": "A4", "texto": "Comentario abierto: ¿En qué situaciones físicas notaste mayor activación?", "id_dimension_pg": 12, "tipo": "abierta"},
+        ],
+    },
+    {
+        "tipo_documento": "plantilla",
+        "id_instrumento_pg": 7,
+        "codigo": "ISI",
+        "nombre": "ISI (Severidad de Insomnio)",
+        "version": "v1.0",
+        "descripcion": "Evaluación simulada de latencia, mantenimiento y calidad subjetiva del sueño.",
+        "escala": {"min": 0, "max": 4, "etiquetas": ["0 - Ninguna", "1 - Leve", "2 - Moderada", "3 - Grave", "4 - Muy grave"]},
+        "umbrales": {"leve": 7, "moderado": 12, "alerta_clinica": 15},
+        "preguntas": [
+            {"codigo": "I1", "texto": "Dificultad para conciliar el sueño al acostarse", "id_dimension_pg": 13, "tipo": "likert"},
+            {"codigo": "I2", "texto": "Despertares nocturnos o despertar demasiado temprano", "id_dimension_pg": 13, "tipo": "likert"},
+            {"codigo": "I3", "texto": "Interferencia del mal descanso en el desempeño diurno", "id_dimension_pg": 13, "tipo": "likert"},
+            {"codigo": "I4", "texto": "Comentario abierto: Describe tu rutina habitual 60 minutos antes de dormir", "id_dimension_pg": 13, "tipo": "abierta"},
+        ],
+    },
+    {
+        "tipo_documento": "plantilla",
+        "id_instrumento_pg": 8,
+        "codigo": "DASS-21",
+        "nombre": "DASS-21 (Tensión Emocional)",
+        "version": "v1.0",
+        "descripcion": "Escala breve simulada de estrés reactivo, irritabilidad y sobrecarga afectiva.",
+        "escala": {"min": 0, "max": 3, "etiquetas": ["0 - No me aplicó", "1 - A veces", "2 - Frecuentemente", "3 - Casi siempre"]},
+        "umbrales": {"leve": 6, "moderado": 11, "alerta_clinica": 15},
+        "preguntas": [
+            {"codigo": "D1", "texto": "Tendencia a reaccionar con irritabilidad ante contratiempos menores", "id_dimension_pg": 14, "tipo": "likert"},
+            {"codigo": "D2", "texto": "Sensación de estar sobrepasado(a) por demandas simultáneas", "id_dimension_pg": 14, "tipo": "likert"},
+            {"codigo": "D3", "texto": "Impaciencia cuando se interrumpen mis actividades", "id_dimension_pg": 14, "tipo": "likert"},
+            {"codigo": "D4", "texto": "Comentario abierto: ¿Qué pausa o límite ayudó a disminuir la tensión?", "id_dimension_pg": 14, "tipo": "abierta"},
+        ],
+    },
+    {
+        "tipo_documento": "plantilla",
+        "id_instrumento_pg": 9,
+        "codigo": "ROSENBERG",
+        "nombre": "Rosenberg (Autoestima Clínica)",
+        "version": "v1.0",
+        "descripcion": "Escala simulada de autovaloración personal y diálogo interno compasivo.",
+        "escala": {"min": 0, "max": 3, "etiquetas": ["0 - Muy en desacuerdo", "1 - En desacuerdo", "2 - De acuerdo", "3 - Muy de acuerdo"]},
+        "umbrales": {"leve": 6, "moderado": 11, "alerta_clinica": 15},
+        "preguntas": [
+            {"codigo": "R1", "texto": "Reconozco mis avances y cualidades de manera realista", "id_dimension_pg": 15, "tipo": "likert"},
+            {"codigo": "R2", "texto": "Me trato con respeto incluso cuando cometo errores", "id_dimension_pg": 15, "tipo": "likert"},
+            {"codigo": "R3", "texto": "Me siento capaz de afrontar retos cotidianos con apoyo adecuado", "id_dimension_pg": 15, "tipo": "likert"},
+            {"codigo": "R4", "texto": "Comentario abierto: Menciona un logro personal reciente del que te sientas orgulloso(a)", "id_dimension_pg": 15, "tipo": "abierta"},
+        ],
+    },
+    {
+        "tipo_documento": "plantilla",
+        "id_instrumento_pg": 10,
+        "codigo": "MBI-SS",
+        "nombre": "MBI-SS (Agotamiento)",
+        "version": "v1.0",
+        "descripcion": "Evaluación simulada de desgaste emocional, fatiga y eficacia percibida.",
+        "escala": {"min": 0, "max": 4, "etiquetas": ["0 - Nunca", "1 - Raramente", "2 - A veces", "3 - Frecuentemente", "4 - Siempre"]},
+        "umbrales": {"leve": 7, "moderado": 12, "alerta_clinica": 15},
+        "preguntas": [
+            {"codigo": "M1", "texto": "Sensación de agotamiento emocional al finalizar la jornada", "id_dimension_pg": 16, "tipo": "likert"},
+            {"codigo": "M2", "texto": "Cansancio al pensar en las actividades pendientes del día siguiente", "id_dimension_pg": 16, "tipo": "likert"},
+            {"codigo": "M3", "texto": "Dificultad para mantener motivación sostenida durante la semana", "id_dimension_pg": 16, "tipo": "likert"},
+            {"codigo": "M4", "texto": "Comentario abierto: ¿Qué actividad de descanso te recargó mejor esta semana?", "id_dimension_pg": 16, "tipo": "abierta"},
+        ],
+    },
 ]
 
 # 18 bitácoras emocionales longitudinales (incluye 8 para paciente 33 Carlos y 5 para paciente 29 Alma)
@@ -188,6 +284,10 @@ def seed_respuestas_instrumentos(conn_pg, db) -> int:
             cur.execute("CALL sp_listar_resultados_de_aplicacion(%s, 'cursor_res_app', NULL)", (id_app,))
             cur.execute("FETCH ALL FROM cursor_res_app")
             resultados = cur.fetchall()
+
+        # Omitir aplicaciones aún pendientes (sin resultados numéricos registrados)
+        if not resultados:
+            continue
 
         dims = [
             {"id_dimension_pg": d_id, "nombre_dimension": d_nom, "puntuacion": float(punt)}

@@ -200,3 +200,129 @@ def test_pipeline_etl_hibrido_anonimizado():
         filas = list(lector)
         assert len(filas) >= 10
         assert all(f["paciente_anon_id"].startswith("PAC-") for f in filas)
+
+
+def test_compensacion_mongo_al_reeditar_nota_soap_existente():
+    """
+    Si falla PostgreSQL al actualizar una Nota SOAP existente (fue_nuevo=False),
+    MongoDB debe restaurar el documento previo en resumenes_sesion_soap y eliminar
+    el registro del historial para mantener consistencia estricta.
+    """
+    db = mongo_db.obtener_bd_mongo()
+    soap_existente = db[mongo_db.COLECCION_RESUMENES].find_one({})
+    assert soap_existente is not None, "Debe existir al menos un documento SOAP en MongoDB Atlas."
+
+    id_sesion = int(soap_existente["id_sesion_pg"])
+    version_orig = soap_existente["version_actual"]
+    nota_orig = dict(soap_existente["nota_soap"])
+    hist_antes = db[mongo_db.COLECCION_HISTORIAL].count_documents({"id_sesion_pg": id_sesion})
+
+    class _ConexionFallida:
+        def cursor(self):
+            raise RuntimeError("Fallo simulado de conectividad PostgreSQL")
+
+        def rollback(self):
+            pass
+
+        def commit(self):
+            pass
+
+    mongo_id, id_ref, msg = mongo_db.guardar_resumen_soap_coordinado(
+        conn_pg=_ConexionFallida(),
+        id_sesion=id_sesion,
+        id_paciente=int(soap_existente["id_paciente_pg"]),
+        id_terapeuta=int(soap_existente["id_terapeuta_pg"]),
+        fecha_sesion=str(soap_existente.get("fecha_sesion", "2026-10-18")),
+        transcripcion_texto="Texto que debe ser revertido por compensación",
+        nota_soap={"subjetivo": "FALLO", "objetivo": "FALLO", "analisis": "FALLO", "plan": "FALLO"},
+        resumen_automatico="Resumen temporal que no debe persistir",
+        palabras_clave=["prueba"],
+        nota_extensa_terapeuta="Temporal",
+        editado_por_usuario_pg=1,
+        motivo_cambio="Simulación de fallo PG",
+    )
+    assert mongo_id is None and id_ref is None
+    assert "compensado" in msg.lower()
+
+    soap_despues = db[mongo_db.COLECCION_RESUMENES].find_one({"id_sesion_pg": id_sesion})
+    hist_despues = db[mongo_db.COLECCION_HISTORIAL].count_documents({"id_sesion_pg": id_sesion})
+    assert soap_despues["version_actual"] == version_orig
+    assert soap_despues["nota_soap"] == nota_orig
+    assert hist_despues == hist_antes
+
+
+def test_catalogos_semilla_minimo_diez_y_once_triggers(pg_conn):
+    """Verifica >= 10 registros en dominios clave, 11 triggers activos y 0 SPs sin bloque EXCEPTION."""
+    with pg_conn.cursor() as cur:
+        for tabla in (
+            "paciente",
+            "terapeuta",
+            "especialidad",
+            "asignacion_terapeuta_paciente",
+            "sesion",
+            "plan_terapeutico",
+            "objetivo",
+            "instrumento",
+            "dimension_instrumento",
+            "tipo_alerta",
+            "alerta",
+        ):
+            cur.execute(f"SELECT COUNT(*) FROM public.{tabla}")
+            total = cur.fetchone()[0]
+            assert total >= 10, f"Tabla {tabla} tiene {total} registros (< 10 requeridos)."
+
+        cur.execute(
+            """
+            SELECT COUNT(*)
+            FROM pg_trigger t
+            JOIN pg_class c ON t.tgrelid = c.oid
+            JOIN pg_namespace n ON c.relnamespace = n.oid
+            WHERE n.nspname = 'public' AND NOT t.tgisinternal
+            """
+        )
+        assert cur.fetchone()[0] >= 11
+
+        cur.execute(
+            """
+            SELECT p.proname
+            FROM pg_proc p
+            JOIN pg_namespace n ON p.pronamespace = n.oid
+            WHERE n.nspname = 'public' AND p.prokind = 'p'
+              AND lower(p.prosrc) NOT LIKE '%exception%'
+            """
+        )
+        sin_exc = [r[0] for r in cur.fetchall()]
+        assert sin_exc == [], f"SPs sin bloque EXCEPTION WHEN OTHERS: {sin_exc}"
+
+
+def test_documento_docx_sin_ligas_externas_y_con_diagramas():
+    """Valida conformidad estricta del .docx: 0 URLs/hipervínculos externos, diagramas incrustados y citas APA."""
+    import re
+    import docx
+    from docx.oxml.ns import qn
+
+    ruta_docx = ROOT / "docs" / "Proy Final Clinica Terapeutica longitudinal.docx"
+    assert ruta_docx.is_file()
+    doc = docx.Document(str(ruta_docx))
+
+    ext_rels = [r.target_ref for r in doc.part.rels.values() if r.is_external]
+    assert ext_rels == [], f"Relaciones externas prohibidas en .docx: {ext_rels}"
+
+    xml_hl = doc.element.body.findall(".//" + qn("w:hyperlink"))
+    assert len(xml_hl) == 0, f"Existen {len(xml_hl)} elementos w:hyperlink en el .docx."
+
+    textos = [p.text for p in doc.paragraphs]
+    for tbl in doc.tables:
+        for row in tbl.rows:
+            for cell in row.cells:
+                textos.append(cell.text)
+    completo = "\n".join(textos)
+
+    urls = re.findall(r"(?:https?://\S+|www\.\S+|diagrams\.net\S*)", completo, flags=re.I)
+    assert urls == [], f"URLs externas detectadas en el texto del .docx: {urls}"
+
+    blips = sum(p._p.xml.count("<a:blip ") for p in doc.paragraphs)
+    assert blips >= 23, f"Faltan diagramas/evidencias incrustados en .docx (actual: {blips})."
+
+    citas_apa = set(re.findall(r"\([A-ZÁÉÍÓÚÑ][^)]{2,60},\s*20\d{2}\)", completo))
+    assert len(citas_apa) >= 7, f"Citas APA en texto insuficientes: {citas_apa}"

@@ -1,0 +1,2630 @@
+-- ============================================================================
+
+-- Fase 1 (00): DDL Completo del Esquema Relacional Normalizado en 3FN
+
+-- 30 Tablas, Secuencias, Llaves Primarias, Únicas, CHECK y Llaves Foráneas
+
+-- Sistema de Gestión Clínica (Equipo 01) — PostgreSQL (esquema public)
+
+-- ============================================================================
+
+
+-- 1. Tablas Base (30 entidades en 3FN)
+
+-- Name: alerta; Type: TABLE; Schema: public; Owner: usuario
+--
+
+CREATE TABLE IF NOT EXISTS public.alerta (
+    id_alerta integer NOT NULL,
+    id_paciente integer,
+    id_terapeuta integer,
+    id_tipo_alerta integer,
+    descripcion text,
+    fecha_generacion timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    atendida boolean DEFAULT false
+);
+
+
+
+--
+
+-- Name: aplicacion_instrumento; Type: TABLE; Schema: public; Owner: usuario
+--
+
+CREATE TABLE IF NOT EXISTS public.aplicacion_instrumento (
+    id_aplicacion integer NOT NULL,
+    id_instrumento integer,
+    id_paciente integer,
+    id_terapeuta integer,
+    fecha_asignacion timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    fecha_respuesta timestamp without time zone,
+    estado character varying(50),
+    id_documento_mongo character varying(24)
+);
+
+
+
+--
+
+-- Name: asignacion_terapeuta_paciente; Type: TABLE; Schema: public; Owner: usuario
+--
+
+CREATE TABLE IF NOT EXISTS public.asignacion_terapeuta_paciente (
+    id_asignacion integer NOT NULL,
+    id_terapeuta integer,
+    id_paciente integer,
+    id_estado_asignacion integer,
+    fecha_inicio date NOT NULL,
+    fecha_fin date,
+    asignado_por integer
+);
+
+
+
+--
+
+-- Name: auditoria; Type: TABLE; Schema: public; Owner: usuario
+--
+
+CREATE TABLE IF NOT EXISTS public.auditoria (
+    id_auditoria integer NOT NULL,
+    id_usuario integer,
+    accion character varying(50) NOT NULL,
+    modulo character varying(50),
+    nombre_tabla_afectada character varying(50),
+    id_registro integer,
+    fecha_hora timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    direccion_ip character varying(45),
+    resultado character varying(50)
+);
+
+
+
+--
+
+-- Name: dimension_instrumento; Type: TABLE; Schema: public; Owner: usuario
+--
+
+CREATE TABLE IF NOT EXISTS public.dimension_instrumento (
+    id_dimension integer NOT NULL,
+    id_instrumento integer,
+    nombre_dimension character varying(100) NOT NULL
+);
+
+
+
+--
+
+-- Name: especialidad; Type: TABLE; Schema: public; Owner: usuario
+--
+
+CREATE TABLE IF NOT EXISTS public.especialidad (
+    id_especialidad integer NOT NULL,
+    nombre_especialidad character varying(100) NOT NULL
+);
+
+
+
+--
+
+-- Name: estado_asignacion; Type: TABLE; Schema: public; Owner: usuario
+--
+
+CREATE TABLE IF NOT EXISTS public.estado_asignacion (
+    id_estado_asignacion integer NOT NULL,
+    nombre_estado character varying(50) NOT NULL
+);
+
+
+
+--
+
+-- Name: estado_objetivo; Type: TABLE; Schema: public; Owner: usuario
+--
+
+CREATE TABLE IF NOT EXISTS public.estado_objetivo (
+    id_estado_objetivo integer NOT NULL,
+    nombre character varying(50) NOT NULL
+);
+
+
+
+--
+
+-- Name: estado_paciente; Type: TABLE; Schema: public; Owner: usuario
+--
+
+CREATE TABLE IF NOT EXISTS public.estado_paciente (
+    id_estado_paciente integer NOT NULL,
+    nombre_estado character varying(50) NOT NULL
+);
+
+
+
+--
+
+-- Name: estado_plan; Type: TABLE; Schema: public; Owner: usuario
+--
+
+CREATE TABLE IF NOT EXISTS public.estado_plan (
+    id_estado_plan integer NOT NULL,
+    nombre character varying(50) NOT NULL
+);
+
+
+
+--
+
+-- Name: estado_sesion; Type: TABLE; Schema: public; Owner: usuario
+--
+
+CREATE TABLE IF NOT EXISTS public.estado_sesion (
+    id_estado_sesion integer NOT NULL,
+    nombre character varying(50) NOT NULL
+);
+
+
+
+--
+
+-- Name: estado_terapeuta; Type: TABLE; Schema: public; Owner: usuario
+--
+
+CREATE TABLE IF NOT EXISTS public.estado_terapeuta (
+    id_estado_terapeuta integer NOT NULL,
+    nombre_estado character varying(50) NOT NULL
+);
+
+
+
+--
+
+-- Name: estado_usuario; Type: TABLE; Schema: public; Owner: usuario
+--
+
+CREATE TABLE IF NOT EXISTS public.estado_usuario (
+    id_estado_usuario integer NOT NULL,
+    nombre_estado character varying(50) NOT NULL
+);
+
+
+
+--
+
+-- Name: historial_objetivo; Type: TABLE; Schema: public; Owner: usuario
+--
+
+CREATE TABLE IF NOT EXISTS public.historial_objetivo (
+    id_historial integer NOT NULL,
+    id_objetivo integer,
+    porcentaje_avance_registrado numeric(5,2),
+    fecha_registro timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    comentario text,
+    registrado_por integer,
+    CONSTRAINT historial_objetivo_porcentaje_avance_registrado_check CHECK (((porcentaje_avance_registrado >= (0)::numeric) AND (porcentaje_avance_registrado <= (100)::numeric)))
+);
+
+
+
+--
+
+-- Name: instrumento; Type: TABLE; Schema: public; Owner: usuario
+--
+
+CREATE TABLE IF NOT EXISTS public.instrumento (
+    id_instrumento integer NOT NULL,
+    nombre character varying(150) NOT NULL,
+    descripcion text,
+    estado character varying(50),
+    version character varying(20),
+    fecha_creacion timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+);
+
+
+
+--
+
+-- Name: modalidad_sesion; Type: TABLE; Schema: public; Owner: usuario
+--
+
+CREATE TABLE IF NOT EXISTS public.modalidad_sesion (
+    id_modalidad integer NOT NULL,
+    nombre character varying(50) NOT NULL
+);
+
+
+
+--
+
+-- Name: objetivo; Type: TABLE; Schema: public; Owner: usuario
+--
+
+CREATE TABLE IF NOT EXISTS public.objetivo (
+    id_objetivo integer NOT NULL,
+    id_plan integer,
+    id_estado_objetivo integer,
+    nombre character varying(200) NOT NULL,
+    descripcion text,
+    fecha_inicio date,
+    fecha_meta date
+);
+
+
+
+--
+
+-- Name: paciente; Type: TABLE; Schema: public; Owner: usuario
+--
+
+CREATE TABLE IF NOT EXISTS public.paciente (
+    id_paciente integer NOT NULL,
+    id_usuario integer,
+    id_estado_paciente integer,
+    nombre character varying(100) NOT NULL,
+    apellido_paterno character varying(100) NOT NULL,
+    apellido_materno character varying(100),
+    fecha_nacimiento date NOT NULL,
+    sexo character varying(20),
+    telefono character varying(20),
+    fecha_registro timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+);
+
+
+
+--
+
+-- Name: permiso; Type: TABLE; Schema: public; Owner: usuario
+--
+
+CREATE TABLE IF NOT EXISTS public.permiso (
+    id_permiso integer NOT NULL,
+    nombre_permiso character varying(100) NOT NULL,
+    modulo character varying(50) NOT NULL
+);
+
+
+
+--
+
+-- Name: plan_terapeutico; Type: TABLE; Schema: public; Owner: usuario
+--
+
+CREATE TABLE IF NOT EXISTS public.plan_terapeutico (
+    id_plan integer NOT NULL,
+    id_asignacion integer,
+    id_estado_plan integer,
+    fecha_inicio date NOT NULL,
+    fecha_fin date,
+    descripcion_general text,
+    fecha_creacion timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+);
+
+
+
+--
+
+-- Name: referencia_bitacora; Type: TABLE; Schema: public; Owner: usuario
+--
+
+CREATE TABLE IF NOT EXISTS public.referencia_bitacora (
+    id_referencia integer NOT NULL,
+    id_paciente integer,
+    fecha_registro timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    id_documento_mongo character varying(24)
+);
+
+
+
+--
+
+-- Name: referencia_resumen; Type: TABLE; Schema: public; Owner: usuario
+--
+
+CREATE TABLE IF NOT EXISTS public.referencia_resumen (
+    id_referencia integer NOT NULL,
+    id_sesion integer,
+    fecha_creacion timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    id_documento_mongo character varying(24)
+);
+
+
+
+--
+
+-- Name: resultado_instrumento; Type: TABLE; Schema: public; Owner: usuario
+--
+
+CREATE TABLE IF NOT EXISTS public.resultado_instrumento (
+    id_resultado integer NOT NULL,
+    id_aplicacion integer,
+    id_dimension integer,
+    puntuacion_bruta numeric(10,2),
+    fecha_calculo timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+);
+
+
+
+--
+
+-- Name: rol; Type: TABLE; Schema: public; Owner: usuario
+--
+
+CREATE TABLE IF NOT EXISTS public.rol (
+    id_rol integer NOT NULL,
+    nombre character varying(50) NOT NULL,
+    descripcion text
+);
+
+
+
+--
+
+-- Name: rol_permiso; Type: TABLE; Schema: public; Owner: usuario
+--
+
+CREATE TABLE IF NOT EXISTS public.rol_permiso (
+    id_rol integer NOT NULL,
+    id_permiso integer NOT NULL
+);
+
+
+
+--
+
+-- Name: sesion; Type: TABLE; Schema: public; Owner: usuario
+--
+
+CREATE TABLE IF NOT EXISTS public.sesion (
+    id_sesion integer NOT NULL,
+    id_asignacion integer,
+    id_estado_sesion integer,
+    id_modalidad integer,
+    fecha date NOT NULL,
+    hora_inicio time without time zone NOT NULL,
+    hora_fin time without time zone NOT NULL,
+    fecha_creacion timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT chk_sesion_horario_valido CHECK ((hora_fin > hora_inicio))
+);
+
+
+
+--
+
+-- Name: terapeuta; Type: TABLE; Schema: public; Owner: usuario
+--
+
+CREATE TABLE IF NOT EXISTS public.terapeuta (
+    id_terapeuta integer NOT NULL,
+    id_usuario integer,
+    id_estado_terapeuta integer,
+    nombre character varying(100) NOT NULL,
+    apellido_paterno character varying(100) NOT NULL,
+    apellido_materno character varying(100),
+    cedula_profesional character varying(50) NOT NULL
+);
+
+
+
+--
+
+-- Name: terapeuta_especialidad; Type: TABLE; Schema: public; Owner: usuario
+--
+
+CREATE TABLE IF NOT EXISTS public.terapeuta_especialidad (
+    id_terapeuta integer NOT NULL,
+    id_especialidad integer NOT NULL
+);
+
+
+
+--
+
+-- Name: tipo_alerta; Type: TABLE; Schema: public; Owner: usuario
+--
+
+CREATE TABLE IF NOT EXISTS public.tipo_alerta (
+    id_tipo_alerta integer NOT NULL,
+    nombre character varying(100) NOT NULL,
+    descripcion text
+);
+
+
+
+--
+
+-- Name: usuario; Type: TABLE; Schema: public; Owner: usuario
+--
+
+CREATE TABLE IF NOT EXISTS public.usuario (
+    id_usuario integer NOT NULL,
+    id_rol integer,
+    id_estado_usuario integer,
+    correo character varying(150) NOT NULL,
+    password_hash character varying(255) NOT NULL,
+    fecha_creacion timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    ultimo_acceso timestamp without time zone
+);
+
+
+
+--
+
+
+-- 2. Secuencias
+
+-- Name: alerta_id_alerta_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+--
+
+CREATE SEQUENCE IF NOT EXISTS public.alerta_id_alerta_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+
+--
+
+-- Name: aplicacion_instrumento_id_aplicacion_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+--
+
+CREATE SEQUENCE IF NOT EXISTS public.aplicacion_instrumento_id_aplicacion_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+
+--
+
+-- Name: asignacion_terapeuta_paciente_id_asignacion_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+--
+
+CREATE SEQUENCE IF NOT EXISTS public.asignacion_terapeuta_paciente_id_asignacion_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+
+--
+
+-- Name: auditoria_id_auditoria_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+--
+
+CREATE SEQUENCE IF NOT EXISTS public.auditoria_id_auditoria_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+
+--
+
+-- Name: dimension_instrumento_id_dimension_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+--
+
+CREATE SEQUENCE IF NOT EXISTS public.dimension_instrumento_id_dimension_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+
+--
+
+-- Name: especialidad_id_especialidad_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+--
+
+CREATE SEQUENCE IF NOT EXISTS public.especialidad_id_especialidad_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+
+--
+
+-- Name: estado_asignacion_id_estado_asignacion_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+--
+
+CREATE SEQUENCE IF NOT EXISTS public.estado_asignacion_id_estado_asignacion_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+
+--
+
+-- Name: estado_objetivo_id_estado_objetivo_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+--
+
+CREATE SEQUENCE IF NOT EXISTS public.estado_objetivo_id_estado_objetivo_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+
+--
+
+-- Name: estado_paciente_id_estado_paciente_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+--
+
+CREATE SEQUENCE IF NOT EXISTS public.estado_paciente_id_estado_paciente_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+
+--
+
+-- Name: estado_plan_id_estado_plan_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+--
+
+CREATE SEQUENCE IF NOT EXISTS public.estado_plan_id_estado_plan_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+
+--
+
+-- Name: estado_sesion_id_estado_sesion_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+--
+
+CREATE SEQUENCE IF NOT EXISTS public.estado_sesion_id_estado_sesion_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+
+--
+
+-- Name: estado_terapeuta_id_estado_terapeuta_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+--
+
+CREATE SEQUENCE IF NOT EXISTS public.estado_terapeuta_id_estado_terapeuta_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+
+--
+
+-- Name: estado_usuario_id_estado_usuario_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+--
+
+CREATE SEQUENCE IF NOT EXISTS public.estado_usuario_id_estado_usuario_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+
+--
+
+-- Name: historial_objetivo_id_historial_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+--
+
+CREATE SEQUENCE IF NOT EXISTS public.historial_objetivo_id_historial_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+
+--
+
+-- Name: instrumento_id_instrumento_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+--
+
+CREATE SEQUENCE IF NOT EXISTS public.instrumento_id_instrumento_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+
+--
+
+-- Name: modalidad_sesion_id_modalidad_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+--
+
+CREATE SEQUENCE IF NOT EXISTS public.modalidad_sesion_id_modalidad_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+
+--
+
+-- Name: objetivo_id_objetivo_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+--
+
+CREATE SEQUENCE IF NOT EXISTS public.objetivo_id_objetivo_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+
+--
+
+-- Name: paciente_id_paciente_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+--
+
+CREATE SEQUENCE IF NOT EXISTS public.paciente_id_paciente_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+
+--
+
+-- Name: permiso_id_permiso_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+--
+
+CREATE SEQUENCE IF NOT EXISTS public.permiso_id_permiso_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+
+--
+
+-- Name: plan_terapeutico_id_plan_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+--
+
+CREATE SEQUENCE IF NOT EXISTS public.plan_terapeutico_id_plan_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+
+--
+
+-- Name: referencia_bitacora_id_referencia_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+--
+
+CREATE SEQUENCE IF NOT EXISTS public.referencia_bitacora_id_referencia_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+
+--
+
+-- Name: referencia_resumen_id_referencia_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+--
+
+CREATE SEQUENCE IF NOT EXISTS public.referencia_resumen_id_referencia_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+
+--
+
+-- Name: resultado_instrumento_id_resultado_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+--
+
+CREATE SEQUENCE IF NOT EXISTS public.resultado_instrumento_id_resultado_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+
+--
+
+-- Name: rol_id_rol_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+--
+
+CREATE SEQUENCE IF NOT EXISTS public.rol_id_rol_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+
+--
+
+-- Name: sesion_id_sesion_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+--
+
+CREATE SEQUENCE IF NOT EXISTS public.sesion_id_sesion_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+
+--
+
+-- Name: terapeuta_id_terapeuta_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+--
+
+CREATE SEQUENCE IF NOT EXISTS public.terapeuta_id_terapeuta_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+
+--
+
+-- Name: tipo_alerta_id_tipo_alerta_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+--
+
+CREATE SEQUENCE IF NOT EXISTS public.tipo_alerta_id_tipo_alerta_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+
+--
+
+-- Name: usuario_id_usuario_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+--
+
+CREATE SEQUENCE IF NOT EXISTS public.usuario_id_usuario_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+
+--
+
+
+-- 3. Propiedad de Secuencias y Valores DEFAULT
+
+-- Name: alerta_id_alerta_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+--
+
+ALTER SEQUENCE public.alerta_id_alerta_seq OWNED BY public.alerta.id_alerta;
+
+
+--
+
+-- Name: aplicacion_instrumento_id_aplicacion_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+--
+
+ALTER SEQUENCE public.aplicacion_instrumento_id_aplicacion_seq OWNED BY public.aplicacion_instrumento.id_aplicacion;
+
+
+--
+
+-- Name: asignacion_terapeuta_paciente_id_asignacion_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+--
+
+ALTER SEQUENCE public.asignacion_terapeuta_paciente_id_asignacion_seq OWNED BY public.asignacion_terapeuta_paciente.id_asignacion;
+
+
+--
+
+-- Name: auditoria_id_auditoria_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+--
+
+ALTER SEQUENCE public.auditoria_id_auditoria_seq OWNED BY public.auditoria.id_auditoria;
+
+
+--
+
+-- Name: dimension_instrumento_id_dimension_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+--
+
+ALTER SEQUENCE public.dimension_instrumento_id_dimension_seq OWNED BY public.dimension_instrumento.id_dimension;
+
+
+--
+
+-- Name: especialidad_id_especialidad_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+--
+
+ALTER SEQUENCE public.especialidad_id_especialidad_seq OWNED BY public.especialidad.id_especialidad;
+
+
+--
+
+-- Name: estado_asignacion_id_estado_asignacion_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+--
+
+ALTER SEQUENCE public.estado_asignacion_id_estado_asignacion_seq OWNED BY public.estado_asignacion.id_estado_asignacion;
+
+
+--
+
+-- Name: estado_objetivo_id_estado_objetivo_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+--
+
+ALTER SEQUENCE public.estado_objetivo_id_estado_objetivo_seq OWNED BY public.estado_objetivo.id_estado_objetivo;
+
+
+--
+
+-- Name: estado_paciente_id_estado_paciente_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+--
+
+ALTER SEQUENCE public.estado_paciente_id_estado_paciente_seq OWNED BY public.estado_paciente.id_estado_paciente;
+
+
+--
+
+-- Name: estado_plan_id_estado_plan_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+--
+
+ALTER SEQUENCE public.estado_plan_id_estado_plan_seq OWNED BY public.estado_plan.id_estado_plan;
+
+
+--
+
+-- Name: estado_sesion_id_estado_sesion_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+--
+
+ALTER SEQUENCE public.estado_sesion_id_estado_sesion_seq OWNED BY public.estado_sesion.id_estado_sesion;
+
+
+--
+
+-- Name: estado_terapeuta_id_estado_terapeuta_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+--
+
+ALTER SEQUENCE public.estado_terapeuta_id_estado_terapeuta_seq OWNED BY public.estado_terapeuta.id_estado_terapeuta;
+
+
+--
+
+-- Name: estado_usuario_id_estado_usuario_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+--
+
+ALTER SEQUENCE public.estado_usuario_id_estado_usuario_seq OWNED BY public.estado_usuario.id_estado_usuario;
+
+
+--
+
+-- Name: historial_objetivo_id_historial_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+--
+
+ALTER SEQUENCE public.historial_objetivo_id_historial_seq OWNED BY public.historial_objetivo.id_historial;
+
+
+--
+
+-- Name: instrumento_id_instrumento_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+--
+
+ALTER SEQUENCE public.instrumento_id_instrumento_seq OWNED BY public.instrumento.id_instrumento;
+
+
+--
+
+-- Name: modalidad_sesion_id_modalidad_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+--
+
+ALTER SEQUENCE public.modalidad_sesion_id_modalidad_seq OWNED BY public.modalidad_sesion.id_modalidad;
+
+
+--
+
+-- Name: objetivo_id_objetivo_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+--
+
+ALTER SEQUENCE public.objetivo_id_objetivo_seq OWNED BY public.objetivo.id_objetivo;
+
+
+--
+
+-- Name: paciente_id_paciente_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+--
+
+ALTER SEQUENCE public.paciente_id_paciente_seq OWNED BY public.paciente.id_paciente;
+
+
+--
+
+-- Name: permiso_id_permiso_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+--
+
+ALTER SEQUENCE public.permiso_id_permiso_seq OWNED BY public.permiso.id_permiso;
+
+
+--
+
+-- Name: plan_terapeutico_id_plan_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+--
+
+ALTER SEQUENCE public.plan_terapeutico_id_plan_seq OWNED BY public.plan_terapeutico.id_plan;
+
+
+--
+
+-- Name: referencia_bitacora_id_referencia_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+--
+
+ALTER SEQUENCE public.referencia_bitacora_id_referencia_seq OWNED BY public.referencia_bitacora.id_referencia;
+
+
+--
+
+-- Name: referencia_resumen_id_referencia_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+--
+
+ALTER SEQUENCE public.referencia_resumen_id_referencia_seq OWNED BY public.referencia_resumen.id_referencia;
+
+
+--
+
+-- Name: resultado_instrumento_id_resultado_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+--
+
+ALTER SEQUENCE public.resultado_instrumento_id_resultado_seq OWNED BY public.resultado_instrumento.id_resultado;
+
+
+--
+
+-- Name: rol_id_rol_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+--
+
+ALTER SEQUENCE public.rol_id_rol_seq OWNED BY public.rol.id_rol;
+
+
+--
+
+-- Name: sesion_id_sesion_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+--
+
+ALTER SEQUENCE public.sesion_id_sesion_seq OWNED BY public.sesion.id_sesion;
+
+
+--
+
+-- Name: terapeuta_id_terapeuta_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+--
+
+ALTER SEQUENCE public.terapeuta_id_terapeuta_seq OWNED BY public.terapeuta.id_terapeuta;
+
+
+--
+
+-- Name: tipo_alerta_id_tipo_alerta_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+--
+
+ALTER SEQUENCE public.tipo_alerta_id_tipo_alerta_seq OWNED BY public.tipo_alerta.id_tipo_alerta;
+
+
+--
+
+-- Name: usuario_id_usuario_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+--
+
+ALTER SEQUENCE public.usuario_id_usuario_seq OWNED BY public.usuario.id_usuario;
+
+
+--
+
+-- Name: alerta id_alerta; Type: DEFAULT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.alerta ALTER COLUMN id_alerta SET DEFAULT nextval('public.alerta_id_alerta_seq'::regclass);
+
+
+--
+
+-- Name: aplicacion_instrumento id_aplicacion; Type: DEFAULT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.aplicacion_instrumento ALTER COLUMN id_aplicacion SET DEFAULT nextval('public.aplicacion_instrumento_id_aplicacion_seq'::regclass);
+
+
+--
+
+-- Name: asignacion_terapeuta_paciente id_asignacion; Type: DEFAULT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.asignacion_terapeuta_paciente ALTER COLUMN id_asignacion SET DEFAULT nextval('public.asignacion_terapeuta_paciente_id_asignacion_seq'::regclass);
+
+
+--
+
+-- Name: auditoria id_auditoria; Type: DEFAULT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.auditoria ALTER COLUMN id_auditoria SET DEFAULT nextval('public.auditoria_id_auditoria_seq'::regclass);
+
+
+--
+
+-- Name: dimension_instrumento id_dimension; Type: DEFAULT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.dimension_instrumento ALTER COLUMN id_dimension SET DEFAULT nextval('public.dimension_instrumento_id_dimension_seq'::regclass);
+
+
+--
+
+-- Name: especialidad id_especialidad; Type: DEFAULT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.especialidad ALTER COLUMN id_especialidad SET DEFAULT nextval('public.especialidad_id_especialidad_seq'::regclass);
+
+
+--
+
+-- Name: estado_asignacion id_estado_asignacion; Type: DEFAULT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.estado_asignacion ALTER COLUMN id_estado_asignacion SET DEFAULT nextval('public.estado_asignacion_id_estado_asignacion_seq'::regclass);
+
+
+--
+
+-- Name: estado_objetivo id_estado_objetivo; Type: DEFAULT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.estado_objetivo ALTER COLUMN id_estado_objetivo SET DEFAULT nextval('public.estado_objetivo_id_estado_objetivo_seq'::regclass);
+
+
+--
+
+-- Name: estado_paciente id_estado_paciente; Type: DEFAULT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.estado_paciente ALTER COLUMN id_estado_paciente SET DEFAULT nextval('public.estado_paciente_id_estado_paciente_seq'::regclass);
+
+
+--
+
+-- Name: estado_plan id_estado_plan; Type: DEFAULT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.estado_plan ALTER COLUMN id_estado_plan SET DEFAULT nextval('public.estado_plan_id_estado_plan_seq'::regclass);
+
+
+--
+
+-- Name: estado_sesion id_estado_sesion; Type: DEFAULT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.estado_sesion ALTER COLUMN id_estado_sesion SET DEFAULT nextval('public.estado_sesion_id_estado_sesion_seq'::regclass);
+
+
+--
+
+-- Name: estado_terapeuta id_estado_terapeuta; Type: DEFAULT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.estado_terapeuta ALTER COLUMN id_estado_terapeuta SET DEFAULT nextval('public.estado_terapeuta_id_estado_terapeuta_seq'::regclass);
+
+
+--
+
+-- Name: estado_usuario id_estado_usuario; Type: DEFAULT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.estado_usuario ALTER COLUMN id_estado_usuario SET DEFAULT nextval('public.estado_usuario_id_estado_usuario_seq'::regclass);
+
+
+--
+
+-- Name: historial_objetivo id_historial; Type: DEFAULT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.historial_objetivo ALTER COLUMN id_historial SET DEFAULT nextval('public.historial_objetivo_id_historial_seq'::regclass);
+
+
+--
+
+-- Name: instrumento id_instrumento; Type: DEFAULT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.instrumento ALTER COLUMN id_instrumento SET DEFAULT nextval('public.instrumento_id_instrumento_seq'::regclass);
+
+
+--
+
+-- Name: modalidad_sesion id_modalidad; Type: DEFAULT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.modalidad_sesion ALTER COLUMN id_modalidad SET DEFAULT nextval('public.modalidad_sesion_id_modalidad_seq'::regclass);
+
+
+--
+
+-- Name: objetivo id_objetivo; Type: DEFAULT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.objetivo ALTER COLUMN id_objetivo SET DEFAULT nextval('public.objetivo_id_objetivo_seq'::regclass);
+
+
+--
+
+-- Name: paciente id_paciente; Type: DEFAULT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.paciente ALTER COLUMN id_paciente SET DEFAULT nextval('public.paciente_id_paciente_seq'::regclass);
+
+
+--
+
+-- Name: permiso id_permiso; Type: DEFAULT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.permiso ALTER COLUMN id_permiso SET DEFAULT nextval('public.permiso_id_permiso_seq'::regclass);
+
+
+--
+
+-- Name: plan_terapeutico id_plan; Type: DEFAULT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.plan_terapeutico ALTER COLUMN id_plan SET DEFAULT nextval('public.plan_terapeutico_id_plan_seq'::regclass);
+
+
+--
+
+-- Name: referencia_bitacora id_referencia; Type: DEFAULT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.referencia_bitacora ALTER COLUMN id_referencia SET DEFAULT nextval('public.referencia_bitacora_id_referencia_seq'::regclass);
+
+
+--
+
+-- Name: referencia_resumen id_referencia; Type: DEFAULT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.referencia_resumen ALTER COLUMN id_referencia SET DEFAULT nextval('public.referencia_resumen_id_referencia_seq'::regclass);
+
+
+--
+
+-- Name: resultado_instrumento id_resultado; Type: DEFAULT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.resultado_instrumento ALTER COLUMN id_resultado SET DEFAULT nextval('public.resultado_instrumento_id_resultado_seq'::regclass);
+
+
+--
+
+-- Name: rol id_rol; Type: DEFAULT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.rol ALTER COLUMN id_rol SET DEFAULT nextval('public.rol_id_rol_seq'::regclass);
+
+
+--
+
+-- Name: sesion id_sesion; Type: DEFAULT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.sesion ALTER COLUMN id_sesion SET DEFAULT nextval('public.sesion_id_sesion_seq'::regclass);
+
+
+--
+
+-- Name: terapeuta id_terapeuta; Type: DEFAULT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.terapeuta ALTER COLUMN id_terapeuta SET DEFAULT nextval('public.terapeuta_id_terapeuta_seq'::regclass);
+
+
+--
+
+-- Name: tipo_alerta id_tipo_alerta; Type: DEFAULT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.tipo_alerta ALTER COLUMN id_tipo_alerta SET DEFAULT nextval('public.tipo_alerta_id_tipo_alerta_seq'::regclass);
+
+
+--
+
+-- Name: usuario id_usuario; Type: DEFAULT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.usuario ALTER COLUMN id_usuario SET DEFAULT nextval('public.usuario_id_usuario_seq'::regclass);
+
+
+--
+-- Data for Name: alerta; Type: TABLE DATA; Schema: public; Owner: usuario
+--
+
+COPY public.alerta (id_alerta, id_paciente, id_terapeuta, id_tipo_alerta, descripcion, fecha_generacion, atendida) FROM stdin;
+1	1	1	1	Puntuación elevada detectada automáticamente (17.00 pts) en PHQ-9 (Depresión) — dimensión "Ánimo Depresivo Global" (aplicación #1). Requiere revisión terapéutica.	2026-11-26 20:06:07.179396	f
+2	2	1	1	Puntuación elevada detectada automáticamente (16.00 pts) en GAD-7 (Ansiedad) — dimensión "Ansiedad Cognitiva" (aplicación #4). Requiere revisión terapéutica.	2026-11-26 20:06:07.179396	f
+3	3	1	1	Puntuación elevada detectada automáticamente (19.00 pts) en PSS-10 (Estrés Percibido) — dimensión "Estrés Cotidiano" (aplicación #7). Requiere revisión terapéutica.	2026-11-26 20:06:07.179396	f
+4	4	2	1	Puntuación elevada detectada automáticamente (15.00 pts) en GAD-7 (Ansiedad) — dimensión "Ansiedad Cognitiva" (aplicación #8). Requiere revisión terapéutica.	2026-11-26 20:06:07.179396	f
+5	5	2	1	Puntuación elevada detectada automáticamente (18.00 pts) en PHQ-9 (Depresión) — dimensión "Ánimo Depresivo Global" (aplicación #11). Requiere revisión terapéutica.	2026-11-26 20:06:07.179396	f
+6	29	11	1	Puntuación elevada detectada automáticamente (16.00 pts) en GAD-7 (Ansiedad) — dimensión "Ansiedad Cognitiva" (aplicación #13). Requiere revisión terapéutica.	2026-11-26 20:06:07.179396	f
+7	33	11	1	Puntuación elevada detectada automáticamente (15.00 pts) en PHQ-9 (Depresión) — dimensión "Ánimo Depresivo Global" (aplicación #15). Requiere revisión terapéutica.	2026-11-26 20:06:07.179396	f
+8	3	1	3	Sesión cancelada consecutiva; confirmar disponibilidad para reprogramación.	2026-11-26 20:06:07.179396	f
+9	6	2	4	Objetivo de elaboración de duelo sin actualización en los últimos 21 días.	2026-11-26 20:06:07.179396	f
+10	8	3	5	Revisar adherencia a desconexión digital en la próxima cita programada.	2026-11-26 20:06:07.179396	f
+11	29	11	5	Validar respuesta positiva tras reducción de ansiedad en evaluación GAD-7.	2026-11-26 20:06:07.179396	f
+\.
+
+
+--
+-- Data for Name: aplicacion_instrumento; Type: TABLE DATA; Schema: public; Owner: usuario
+--
+
+COPY public.aplicacion_instrumento (id_aplicacion, id_instrumento, id_paciente, id_terapeuta, fecha_asignacion, fecha_respuesta, estado, id_documento_mongo) FROM stdin;
+1	1	1	1	2026-08-05 09:00:00	2026-08-05 18:00:00	Completada	6b08fb8d288aca219b1d1c7b
+2	1	1	1	2026-08-19 09:00:00	2026-08-19 19:00:00	Completada	6b08fb8d288aca219b1d1c7c
+3	1	1	1	2026-09-02 09:00:00	2026-09-02 18:30:00	Completada	6b08fb8d288aca219b1d1c7d
+4	2	2	1	2026-08-06 10:00:00	2026-08-06 17:00:00	Completada	6b08fb8d288aca219b1d1c7e
+5	2	2	1	2026-08-20 10:00:00	2026-08-20 17:30:00	Completada	6b08fb8d288aca219b1d1c7f
+6	3	3	1	2026-08-07 15:00:00	2026-08-07 20:00:00	Completada	6b08fb8d288aca219b1d1c80
+7	3	3	1	2026-08-21 15:00:00	2026-08-21 20:15:00	Completada	6b08fb8d288aca219b1d1c81
+8	2	4	2	2026-08-10 08:30:00	2026-08-10 14:00:00	Completada	6b08fb8d288aca219b1d1c82
+9	2	4	2	2026-08-24 08:30:00	2026-08-24 14:30:00	Completada	6b08fb8d288aca219b1d1c83
+10	1	5	2	2026-08-11 09:30:00	2026-08-11 16:00:00	Completada	6b08fb8e288aca219b1d1c84
+11	1	5	2	2026-08-25 09:30:00	2026-08-25 16:10:00	Completada	6b08fb8e288aca219b1d1c85
+12	4	7	3	2026-08-15 15:00:00	2026-08-15 19:00:00	Completada	6b08fb8e288aca219b1d1c86
+13	2	29	11	2026-10-19 10:00:00	2026-10-19 18:00:00	Completada	6b08fb8e288aca219b1d1c87
+14	2	29	11	2026-11-02 10:00:00	2026-11-02 18:30:00	Completada	6b08fb8e288aca219b1d1c88
+15	1	33	11	2026-10-20 11:00:00	2026-10-20 19:00:00	Completada	6b08fb8e288aca219b1d1c89
+16	1	33	11	2026-11-03 11:00:00	2026-11-03 19:15:00	Completada	6b08fb8e288aca219b1d1c8a
+17	2	33	11	2026-11-26 21:51:54.216281	\N	Pendiente	\N
+\.
+
+
+--
+-- Data for Name: asignacion_terapeuta_paciente; Type: TABLE DATA; Schema: public; Owner: usuario
+--
+
+COPY public.asignacion_terapeuta_paciente (id_asignacion, id_terapeuta, id_paciente, id_estado_asignacion, fecha_inicio, fecha_fin, asignado_por) FROM stdin;
+1	1	1	1	2026-08-01	\N	1
+2	1	2	1	2026-08-02	\N	1
+3	1	3	1	2026-08-03	\N	1
+4	2	4	1	2026-08-04	\N	1
+5	2	5	1	2026-08-05	\N	1
+6	2	6	1	2026-08-06	\N	1
+7	3	7	1	2026-08-07	\N	1
+8	3	8	1	2026-08-08	\N	1
+9	3	9	1	2026-08-09	\N	1
+10	4	10	1	2026-08-10	\N	1
+11	4	11	1	2026-08-11	\N	1
+12	4	12	1	2026-08-12	\N	1
+13	5	13	1	2026-08-13	\N	1
+14	5	14	1	2026-08-14	\N	1
+15	5	15	1	2026-08-15	\N	1
+16	6	16	1	2026-08-16	\N	1
+17	6	17	1	2026-08-17	\N	1
+18	6	18	1	2026-08-18	\N	1
+19	7	19	1	2026-08-19	\N	1
+20	7	20	1	2026-08-20	\N	1
+21	7	21	1	2026-08-21	\N	1
+22	8	22	1	2026-08-22	\N	1
+23	8	23	1	2026-08-23	\N	1
+24	8	24	1	2026-08-24	\N	1
+25	9	25	1	2026-08-25	\N	1
+26	9	26	1	2026-08-26	\N	1
+27	9	27	1	2026-08-27	\N	1
+28	9	28	1	2026-08-28	\N	1
+29	11	29	1	2026-10-18	\N	1
+30	11	33	1	2026-10-18	\N	1
+\.
+
+
+--
+-- Data for Name: auditoria; Type: TABLE DATA; Schema: public; Owner: usuario
+--
+
+COPY public.auditoria (id_auditoria, id_usuario, accion, modulo, nombre_tabla_afectada, id_registro, fecha_hora, direccion_ip, resultado) FROM stdin;
+1	1	INSERT	Planes Terapéuticos	plan_terapeutico	1	2026-11-26 20:06:07.179396	127.0.0.1	EXITO
+2	1	INSERT	Planes Terapéuticos	plan_terapeutico	2	2026-11-26 20:06:07.179396	127.0.0.1	EXITO
+3	1	INSERT	Planes Terapéuticos	plan_terapeutico	3	2026-11-26 20:06:07.179396	127.0.0.1	EXITO
+4	1	INSERT	Planes Terapéuticos	plan_terapeutico	4	2026-11-26 20:06:07.179396	127.0.0.1	EXITO
+5	1	INSERT	Planes Terapéuticos	plan_terapeutico	5	2026-11-26 20:06:07.179396	127.0.0.1	EXITO
+6	1	INSERT	Planes Terapéuticos	plan_terapeutico	6	2026-11-26 20:06:07.179396	127.0.0.1	EXITO
+7	1	INSERT	Planes Terapéuticos	plan_terapeutico	7	2026-11-26 20:06:07.179396	127.0.0.1	EXITO
+8	1	INSERT	Planes Terapéuticos	plan_terapeutico	8	2026-11-26 20:06:07.179396	127.0.0.1	EXITO
+9	1	INSERT	Planes Terapéuticos	plan_terapeutico	9	2026-11-26 20:06:07.179396	127.0.0.1	EXITO
+10	1	INSERT	Planes Terapéuticos	plan_terapeutico	10	2026-11-26 20:06:07.179396	127.0.0.1	EXITO
+11	1	INSERT	Planes Terapéuticos	plan_terapeutico	11	2026-11-26 20:06:07.179396	127.0.0.1	EXITO
+12	1	INSERT	Planes Terapéuticos	plan_terapeutico	12	2026-11-26 20:06:07.179396	127.0.0.1	EXITO
+13	1	INSERT	Objetivos	objetivo	1	2026-11-26 20:06:07.179396	127.0.0.1	EXITO
+14	1	INSERT	Objetivos	objetivo	2	2026-11-26 20:06:07.179396	127.0.0.1	EXITO
+15	1	INSERT	Objetivos	objetivo	3	2026-11-26 20:06:07.179396	127.0.0.1	EXITO
+16	1	INSERT	Objetivos	objetivo	4	2026-11-26 20:06:07.179396	127.0.0.1	EXITO
+17	1	INSERT	Objetivos	objetivo	5	2026-11-26 20:06:07.179396	127.0.0.1	EXITO
+18	1	INSERT	Objetivos	objetivo	6	2026-11-26 20:06:07.179396	127.0.0.1	EXITO
+19	1	INSERT	Objetivos	objetivo	7	2026-11-26 20:06:07.179396	127.0.0.1	EXITO
+20	1	INSERT	Objetivos	objetivo	8	2026-11-26 20:06:07.179396	127.0.0.1	EXITO
+21	1	INSERT	Objetivos	objetivo	9	2026-11-26 20:06:07.179396	127.0.0.1	EXITO
+22	1	INSERT	Objetivos	objetivo	10	2026-11-26 20:06:07.179396	127.0.0.1	EXITO
+23	1	INSERT	Objetivos	objetivo	11	2026-11-26 20:06:07.179396	127.0.0.1	EXITO
+24	1	INSERT	Objetivos	objetivo	12	2026-11-26 20:06:07.179396	127.0.0.1	EXITO
+25	1	INSERT	Objetivos	objetivo	13	2026-11-26 20:06:07.179396	127.0.0.1	EXITO
+26	1	INSERT	Objetivos	objetivo	14	2026-11-26 20:06:07.179396	127.0.0.1	EXITO
+27	1	INSERT	Objetivos	objetivo	15	2026-11-26 20:06:07.179396	127.0.0.1	EXITO
+28	1	INSERT	Objetivos	objetivo	16	2026-11-26 20:06:07.179396	127.0.0.1	EXITO
+29	1	UPDATE	Objetivos	objetivo	1	2026-11-26 20:06:07.179396	127.0.0.1	EXITO
+30	1	UPDATE	Objetivos	objetivo	5	2026-11-26 20:06:07.179396	127.0.0.1	EXITO
+31	1	UPDATE	Planes Terapéuticos	plan_terapeutico	3	2026-11-26 20:06:07.179396	127.0.0.1	EXITO
+\.
+
+
+--
+-- Data for Name: dimension_instrumento; Type: TABLE DATA; Schema: public; Owner: usuario
+--
+
+COPY public.dimension_instrumento (id_dimension, id_instrumento, nombre_dimension) FROM stdin;
+1	1	Ánimo Depresivo Global
+2	1	Anhedonia y Energía
+3	1	Alteración de Sueño
+4	2	Ansiedad Cognitiva
+5	2	Tensión Somática
+6	3	Estrés Cotidiano
+7	3	Sobrecarga Emocional
+8	3	Afrontamiento Percibido
+9	4	Vitalidad Diaria
+10	4	Calidad de Descanso
+\.
+
+
+--
+-- Data for Name: especialidad; Type: TABLE DATA; Schema: public; Owner: usuario
+--
+
+COPY public.especialidad (id_especialidad, nombre_especialidad) FROM stdin;
+1	Psicología Clínica
+2	Terapia Cognitivo-Conductual
+3	Psiquiatría
+4	Neuropsicología
+5	Terapia de Pareja
+6	Terapia Infantil
+7	Psicoanálisis
+8	Tanatología
+9	Terapia Sistémica Familiar
+10	Orientación Vocacional
+\.
+
+
+--
+-- Data for Name: estado_asignacion; Type: TABLE DATA; Schema: public; Owner: usuario
+--
+
+COPY public.estado_asignacion (id_estado_asignacion, nombre_estado) FROM stdin;
+1	Vigente
+2	Finalizada
+\.
+
+
+--
+-- Data for Name: estado_objetivo; Type: TABLE DATA; Schema: public; Owner: usuario
+--
+
+COPY public.estado_objetivo (id_estado_objetivo, nombre) FROM stdin;
+1	Pendiente
+2	Logrado
+\.
+
+
+--
+-- Data for Name: estado_paciente; Type: TABLE DATA; Schema: public; Owner: usuario
+--
+
+COPY public.estado_paciente (id_estado_paciente, nombre_estado) FROM stdin;
+1	Activo
+2	Baja Lógica
+3	En Pausa
+\.
+
+
+--
+-- Data for Name: estado_plan; Type: TABLE DATA; Schema: public; Owner: usuario
+--
+
+COPY public.estado_plan (id_estado_plan, nombre) FROM stdin;
+1	Activo
+2	Completado
+\.
+
+
+--
+-- Data for Name: estado_sesion; Type: TABLE DATA; Schema: public; Owner: usuario
+--
+
+COPY public.estado_sesion (id_estado_sesion, nombre) FROM stdin;
+1	Programada
+2	Completada
+3	Cancelada
+\.
+
+
+--
+-- Data for Name: estado_terapeuta; Type: TABLE DATA; Schema: public; Owner: usuario
+--
+
+COPY public.estado_terapeuta (id_estado_terapeuta, nombre_estado) FROM stdin;
+1	Activo
+2	Vacaciones
+3	Baja
+\.
+
+
+--
+-- Data for Name: estado_usuario; Type: TABLE DATA; Schema: public; Owner: usuario
+--
+
+COPY public.estado_usuario (id_estado_usuario, nombre_estado) FROM stdin;
+1	Activo
+2	Inactivo
+\.
+
+
+--
+-- Data for Name: historial_objetivo; Type: TABLE DATA; Schema: public; Owner: usuario
+--
+
+COPY public.historial_objetivo (id_historial, id_objetivo, porcentaje_avance_registrado, fecha_registro, comentario, registrado_por) FROM stdin;
+1	1	25.00	2026-08-19 10:50:00	Se establecieron horarios base de descanso entre semana.	2
+2	1	65.00	2026-09-02 10:50:00	Cumplimiento de 4 noches constantes; menor latencia de sueño.	2
+3	1	100.00	2026-09-23 10:50:00	Meta consolidada durante 3 semanas seguidas.	2
+4	2	30.00	2026-08-26 10:55:00	Primeros registros completos de pensamientos automáticos.	2
+5	2	70.00	2026-09-16 10:55:00	Aplica reencuadre autónomo antes de reuniones críticas.	2
+6	3	40.00	2026-08-20 11:50:00	Inició caminatas matutinas 2 días por semana.	2
+7	3	80.00	2026-09-10 11:50:00	Mantiene 3 actividades semanales y reporta mejor energía.	2
+8	4	35.00	2026-08-27 11:55:00	Practica respiración guiada antes de cenar.	2
+9	5	50.00	2026-08-28 16:50:00	Uso de matriz de prioridades redujo entregas de último minuto.	2
+10	5	100.00	2026-09-18 16:50:00	Logro completo del objetivo y cierre exitoso del plan 3.	2
+11	6	45.00	2026-08-24 09:50:00	Primera conversación asertiva exitosa con su equipo.	3
+12	6	85.00	2026-09-14 09:50:00	Mantiene límites saludables sin escalamiento emocional.	3
+13	7	50.00	2026-08-25 10:50:00	Completa 5 días/semana de mindfulness guiado.	3
+14	7	90.00	2026-09-15 10:50:00	Disminución notable en episodios de inquietud diurna.	3
+15	8	40.00	2026-08-26 11:50:00	Apertura emocional constante en sesiones y bitácora.	3
+16	9	55.00	2026-08-29 16:50:00	Reconoce autocrítica temprana y la reformula.	4
+17	10	60.00	2026-08-30 17:50:00	Reduce uso de celular nocturno 4 noches por semana.	4
+18	11	50.00	2026-09-01 18:50:00	Primera reunión familiar estructurada con acuerdos escritos.	4
+19	12	75.00	2026-09-03 09:50:00	Pausas activas integradas en calendario laboral.	5
+20	13	30.00	2026-10-25 15:00:00	Asistió a evento breve con manejo adecuado de respiración.	50
+21	14	60.00	2026-11-01 15:00:00	Completó 4 registros semanales en bitácora emocional.	50
+22	15	45.00	2026-10-26 15:10:00	Aplica respiración 4-7-8 en momentos de presión laboral.	50
+23	15	75.00	2026-11-09 15:10:00	Reporta recuperación más rápida tras jornadas demandantes.	50
+24	16	50.00	2026-11-09 15:15:00	Respondió evaluación inicial y seguimiento quincenal.	50
+\.
+
+
+--
+-- Data for Name: instrumento; Type: TABLE DATA; Schema: public; Owner: usuario
+--
+
+COPY public.instrumento (id_instrumento, nombre, descripcion, estado, version, fecha_creacion) FROM stdin;
+1	PHQ-9 (Depresión)	Cuestionario simulado de 9 ítems para seguimiento longitudinal de síntomas depresivos (0-27).	Activo	v1.0	2026-11-26 20:06:07.179396
+2	GAD-7 (Ansiedad)	Escala simulada de 7 ítems para evaluación de ansiedad generalizada (0-21).	Activo	v1.0	2026-11-26 20:06:07.179396
+3	PSS-10 (Estrés Percibido)	Escala simulada de percepción de estrés cotidiano y afrontamiento (0-40).	Activo	v1.0	2026-11-26 20:06:07.179396
+4	WHO-5 (Bienestar)	Índice simulado de bienestar emocional positivo y vitalidad (0-25).	Activo	v1.0	2026-11-26 20:06:07.179396
+\.
+
+
+--
+-- Data for Name: modalidad_sesion; Type: TABLE DATA; Schema: public; Owner: usuario
+--
+
+COPY public.modalidad_sesion (id_modalidad, nombre) FROM stdin;
+1	Presencial
+2	Virtual
+\.
+
+
+--
+-- Data for Name: objetivo; Type: TABLE DATA; Schema: public; Owner: usuario
+--
+
+COPY public.objetivo (id_objetivo, id_plan, id_estado_objetivo, nombre, descripcion, fecha_inicio, fecha_meta) FROM stdin;
+2	1	1	Registro diario de pensamientos automáticos	Identificar detonantes de ansiedad y aplicar reencuadre cognitivo.	2026-08-05	2026-12-15
+3	2	1	Rutina de activación conductual	Realizar 3 actividades placenteras o físicas estructuradas por semana.	2026-08-06	2026-11-20
+4	2	1	Reducción de rumiación vespertina	Aplicar técnicas de respiración diafragmática y registro de cierre diario.	2026-08-13	2026-12-10
+6	4	1	Comunicación asertiva en entorno laboral	Practicar peticiones claras y límites sin culpa en 2 situaciones semanales.	2026-08-10	2026-12-01
+7	5	1	Práctica guiada de atención plena	Completar 10 minutos diarios de mindfulness durante 6 semanas.	2026-08-11	2026-11-25
+8	6	1	Elaboración narrativa del duelo	Expresar emociones clave en bitácora semanal y revisar en sesión.	2026-08-12	2026-12-20
+9	7	1	Fortalecimiento de autodiálogo compasivo	Sustituir autocrítica rígida por afirmaciones realistas basadas en evidencia.	2026-08-15	2026-12-05
+10	8	1	Desconexión digital previa al descanso	Evitar pantallas 45 minutos antes de dormir.	2026-08-16	2026-11-18
+11	9	1	Acuerdos claros de convivencia familiar	Establecer una reunión semanal estructurada de comunicación familiar.	2026-08-17	2026-12-12
+12	10	1	Pausas de recuperación durante la jornada	Incorporar dos pausas de 10 minutos con estiramiento y respiración.	2026-08-18	2026-11-28
+13	11	1	Exposición gradual a eventos sociales	Asistir a una actividad grupal breve por semana aplicando técnicas de calma.	2026-10-18	2026-12-20
+14	11	1	Bitácora emocional de fin de día	Registrar intensidad emocional y estrategias utilizadas 4 veces por semana.	2026-10-18	2026-12-15
+15	12	1	Control de estrés ante alta demanda	Aplicar técnica de respiración 4-7-8 en picos de tensión laboral.	2026-10-18	2026-12-18
+16	12	1	Seguimiento quincenal con escalas psicométricas	Completar evaluaciones longitudinales PHQ-9 y GAD-7 en tiempo y forma.	2026-10-18	2026-12-22
+1	1	2	Higiene del sueño consistente	Mantener horario regular de descanso al menos 5 noches por semana.	2026-08-05	2026-11-30
+5	3	2	Planificación académica sin sobrecarga	Dividir entregables en bloques manejables con pausas activas.	2026-08-07	2026-11-15
+\.
+
+
+--
+-- Data for Name: paciente; Type: TABLE DATA; Schema: public; Owner: usuario
+--
+
+COPY public.paciente (id_paciente, id_usuario, id_estado_paciente, nombre, apellido_paterno, apellido_materno, fecha_nacimiento, sexo, telefono, fecha_registro) FROM stdin;
+2	13	1	Andrés	Sánchez	López	1995-08-22	Masculino	\N	2026-10-17 19:55:18.022182
+3	14	1	Fernanda	Taha	Méndez	2003-01-10	Femenino	\N	2026-10-17 19:55:18.022182
+4	15	1	Miguel	Gómez	Ortiz	1988-11-03	Masculino	\N	2026-10-17 19:55:18.022182
+5	16	1	Lucía	Pérez	Hernández	1999-07-19	Femenino	\N	2026-10-17 19:55:18.022182
+6	17	1	Jorge	Díaz	Castro	1992-04-25	Masculino	\N	2026-10-17 19:55:18.022182
+7	18	1	Valeria	Ramírez	Vargas	2001-09-08	Femenino	\N	2026-10-17 19:55:18.022182
+8	19	1	Diego	Torres	Navarro	1997-12-14	Masculino	\N	2026-10-17 19:55:18.022182
+9	20	1	Camila	Flores	Silva	2004-03-30	Femenino	\N	2026-10-17 19:55:18.022182
+10	21	1	Emilio	Gutiérrez	Molina	1990-06-12	Masculino	\N	2026-10-17 19:55:18.022182
+11	22	1	Sara	Morales	Delgado	1985-02-18	Femenino	\N	2026-10-17 19:55:18.022182
+12	23	1	Sebastián	Reyes	Rojas	1993-10-05	Masculino	\N	2026-10-17 19:55:18.022182
+13	24	1	Isabella	Jiménez	Paz	2002-11-21	Femenino	\N	2026-10-17 19:55:18.022182
+14	25	1	Daniel	Mendoza	Soto	1998-05-09	Masculino	\N	2026-10-17 19:55:18.022182
+15	26	1	Ximena	Vega	Lara	2005-08-14	Femenino	\N	2026-10-17 19:55:18.022182
+16	27	1	Mateo	Ortiz	Ríos	1996-01-27	Masculino	\N	2026-10-17 19:55:18.022182
+17	28	1	Victoria	Castillo	Peña	1991-09-03	Femenino	\N	2026-10-17 19:55:18.022182
+18	29	1	Nicolás	Chávez	Luna	2000-12-01	Masculino	\N	2026-10-17 19:55:18.022182
+19	30	1	Martina	Ruiz	Guzmán	1987-04-11	Femenino	\N	2026-10-17 19:55:18.022182
+20	31	1	Javier	Hernández	Salas	1994-07-06	Masculino	\N	2026-10-17 19:55:18.022182
+21	32	1	Daniela	Medina	Cruz	2003-02-28	Femenino	\N	2026-10-17 19:55:18.022182
+22	33	1	Leonardo	Cortés	Vidal	1989-10-16	Masculino	\N	2026-10-17 19:55:18.022182
+23	34	1	Renata	Escobar	Mora	2001-05-04	Femenino	\N	2026-10-17 19:55:18.022182
+24	35	1	Héctor	Aguilar	Pineda	1995-11-29	Masculino	\N	2026-10-17 19:55:18.022182
+25	36	1	Regina	Miranda	Bello	1998-08-07	Femenino	\N	2026-10-17 19:55:18.022182
+26	37	1	Hugo	Paredes	Nieto	1992-03-15	Masculino	\N	2026-10-17 19:55:18.022182
+27	38	1	Samantha	Guzmán	Valle	2004-06-22	Femenino	\N	2026-10-17 19:55:18.022182
+28	39	1	Mauricio	Cervantes	Blanco	1990-09-10	Masculino	\N	2026-10-17 19:55:18.022182
+29	40	1	Alma	Solis	Ochoa	1999-01-05	Femenino	\N	2026-10-17 19:55:18.022182
+30	41	1	Rafael	Cabrera	Acosta	1986-12-19	Masculino	\N	2026-10-17 19:55:18.022182
+1	12	1	Paola	González	Ruiz	2000-05-15	Femenino	5540945977	2026-10-17 19:55:18.022182
+31	42	2	Paola	Taha	Garza	2003-04-25	Femenino	5540945977	2026-10-18 02:20:41.891364
+32	45	1	Paola	Taha	Garza	2003-04-25	Femenino	8127470328	2026-10-18 02:35:54.020426
+33	51	1	Carlos Enrique	Aguilar	Weber	1971-04-10	Masculino	5540945977	2026-10-18 03:08:25.882202
+34	48	2	Eduardo	Aguilar	Sanchez	2007-09-12	Masculino	5540945977	2026-10-18 03:37:49.230778
+35	52	2	Pablo	Ramirez	Martinez	2026-10-22	Masculino	\N	2026-10-22 14:41:28.265484
+\.
+
+
+--
+-- Data for Name: permiso; Type: TABLE DATA; Schema: public; Owner: usuario
+--
+
+COPY public.permiso (id_permiso, nombre_permiso, modulo) FROM stdin;
+1	gestionar_pacientes	Pacientes
+2	gestionar_terapeutas	Terapeutas
+3	gestionar_asignaciones	Asignaciones
+4	ver_agenda_global	Sesiones
+5	gestionar_sesiones_propias	Sesiones
+6	ver_agenda_propia	Sesiones
+7	gestionar_planes_objetivos	Planes Terapéuticos
+8	aplicar_instrumentos	Instrumentos
+9	responder_instrumentos	Instrumentos
+10	gestionar_bitacora_propia	Bitácoras
+11	ver_alertas_clinicas	Alertas
+12	ver_auditoria_y_kpis	Auditoría
+\.
+
+
+--
+-- Data for Name: plan_terapeutico; Type: TABLE DATA; Schema: public; Owner: usuario
+--
+
+COPY public.plan_terapeutico (id_plan, id_asignacion, id_estado_plan, fecha_inicio, fecha_fin, descripcion_general, fecha_creacion) FROM stdin;
+1	1	1	2026-08-05	\N	Intervención cognitivo-conductual para manejo de ansiedad laboral y regulación del sueño.	2026-11-26 20:06:07.179396
+2	2	1	2026-08-06	\N	Plan de activación conductual y reestructuración cognitiva ante episodios depresivos.	2026-11-26 20:06:07.179396
+4	4	1	2026-08-10	\N	Terapia enfocada en habilidades de comunicación asertiva y límites saludables.	2026-11-26 20:06:07.179396
+5	5	1	2026-08-11	\N	Abordaje de síntomas de ansiedad generalizada mediante exposición gradual y mindfulness.	2026-11-26 20:06:07.179396
+6	6	1	2026-08-12	\N	Plan de duelo y adaptación emocional tras cambios familiares recientes.	2026-11-26 20:06:07.179396
+7	7	1	2026-08-15	\N	Fortalecimiento de autoestima y regulación emocional en contexto universitario.	2026-11-26 20:06:07.179396
+8	8	1	2026-08-16	\N	Estrategias de afrontamiento ante insomnio crónico y rumiación nocturna.	2026-11-26 20:06:07.179396
+9	9	1	2026-08-17	\N	Intervención sistémica para mejora de dinámicas familiares y autocuidado.	2026-11-26 20:06:07.179396
+10	10	1	2026-08-18	\N	Plan de manejo de estrés post-proyecto y recuperación de hábitos saludables.	2026-11-26 20:06:07.179396
+11	29	1	2026-10-18	\N	Seguimiento terapéutico para regulación de ansiedad social y rutinas de bienestar.	2026-11-26 20:06:07.179396
+12	30	1	2026-10-18	\N	Evaluación longitudinal y fortalecimiento de estrategias de manejo de estrés.	2026-11-26 20:06:07.179396
+3	3	2	2026-08-07	2026-11-26	Acompañamiento para manejo del estrés académico y prevención de agotamiento.	2026-11-26 20:06:07.179396
+\.
+
+
+--
+-- Data for Name: referencia_bitacora; Type: TABLE DATA; Schema: public; Owner: usuario
+--
+
+COPY public.referencia_bitacora (id_referencia, id_paciente, fecha_registro, id_documento_mongo) FROM stdin;
+1	33	2026-11-26 21:39:58.817808	6b08fb8e288aca219b1d1c8b
+2	33	2026-11-26 21:39:58.922937	6b08fb8e288aca219b1d1c8c
+3	33	2026-11-26 21:39:59.025437	6b08fb8e288aca219b1d1c8d
+4	33	2026-11-26 21:39:59.127453	6b08fb8f288aca219b1d1c8e
+5	33	2026-11-26 21:39:59.228372	6b08fb8f288aca219b1d1c8f
+6	33	2026-11-26 21:39:59.332369	6b08fb8f288aca219b1d1c90
+7	33	2026-11-26 21:39:59.434716	6b08fb8f288aca219b1d1c91
+8	33	2026-11-26 21:39:59.535677	6b08fb8f288aca219b1d1c92
+9	29	2026-11-26 21:39:59.639002	6b08fb8f288aca219b1d1c93
+10	29	2026-11-26 21:39:59.742485	6b08fb8f288aca219b1d1c94
+11	29	2026-11-26 21:39:59.84261	6b08fb8f288aca219b1d1c95
+12	29	2026-11-26 21:39:59.945314	6b08fb8f288aca219b1d1c96
+13	29	2026-11-26 21:40:00.046723	6b08fb8f288aca219b1d1c97
+14	1	2026-11-26 21:40:00.149164	6b08fb90288aca219b1d1c98
+15	1	2026-11-26 21:40:00.25428	6b08fb90288aca219b1d1c99
+16	2	2026-11-26 21:40:00.352905	6b08fb90288aca219b1d1c9a
+17	3	2026-11-26 21:40:00.453408	6b08fb90288aca219b1d1c9b
+18	5	2026-11-26 21:40:00.555011	6b08fb90288aca219b1d1c9c
+\.
+
+
+--
+-- Data for Name: referencia_resumen; Type: TABLE DATA; Schema: public; Owner: usuario
+--
+
+COPY public.referencia_resumen (id_referencia, id_sesion, fecha_creacion, id_documento_mongo) FROM stdin;
+1	39	2026-11-26 21:40:00.981103	6b08fb90288aca219b1d1c9d
+2	38	2026-11-26 21:40:01.382743	6b08fb91288aca219b1d1ca0
+3	37	2026-11-26 21:40:01.58659	6b08fb91288aca219b1d1ca3
+4	36	2026-11-26 21:40:01.789245	6b08fb91288aca219b1d1ca5
+5	35	2026-11-26 21:40:01.995493	6b08fb91288aca219b1d1ca7
+6	34	2026-11-26 21:40:02.196952	6b08fb92288aca219b1d1ca9
+7	33	2026-11-26 21:40:02.399233	6b08fb92288aca219b1d1cab
+8	32	2026-11-26 21:40:02.600891	6b08fb92288aca219b1d1cad
+9	31	2026-11-26 21:40:02.803807	6b08fb92288aca219b1d1caf
+10	30	2026-11-26 21:40:03.003956	6b08fb92288aca219b1d1cb1
+11	18	2026-11-26 21:40:03.209351	6b08fb93288aca219b1d1cb3
+12	29	2026-11-26 21:40:03.409743	6b08fb93288aca219b1d1cb5
+\.
+
+
+--
+-- Data for Name: resultado_instrumento; Type: TABLE DATA; Schema: public; Owner: usuario
+--
+
+COPY public.resultado_instrumento (id_resultado, id_aplicacion, id_dimension, puntuacion_bruta, fecha_calculo) FROM stdin;
+1	1	1	17.00	2026-08-05 18:05:00
+2	1	2	11.00	2026-08-05 18:05:00
+3	2	1	13.00	2026-08-19 19:05:00
+4	2	2	8.00	2026-08-19 19:05:00
+5	3	1	8.00	2026-09-02 18:35:00
+6	3	2	5.00	2026-09-02 18:35:00
+7	4	4	16.00	2026-08-06 17:05:00
+8	4	5	12.00	2026-08-06 17:05:00
+9	5	4	11.00	2026-08-20 17:35:00
+10	5	5	8.00	2026-08-20 17:35:00
+11	6	6	14.00	2026-08-07 20:05:00
+12	7	6	19.00	2026-08-21 20:20:00
+13	8	4	15.00	2026-08-10 14:05:00
+14	9	4	9.00	2026-08-24 14:35:00
+15	10	1	12.00	2026-08-11 16:05:00
+16	11	1	18.00	2026-08-25 16:15:00
+17	12	9	14.00	2026-08-15 19:05:00
+18	12	10	13.00	2026-08-15 19:05:00
+19	13	4	16.00	2026-10-19 18:05:00
+20	14	4	11.00	2026-11-02 18:35:00
+21	15	1	15.00	2026-10-20 19:05:00
+22	15	3	12.00	2026-10-20 19:05:00
+23	16	1	10.00	2026-11-03 19:20:00
+24	16	3	7.00	2026-11-03 19:20:00
+\.
+
+
+--
+-- Data for Name: rol; Type: TABLE DATA; Schema: public; Owner: usuario
+--
+
+COPY public.rol (id_rol, nombre, descripcion) FROM stdin;
+1	Administrador	Control total del sistema
+2	Terapeuta	Profesional de la salud mental
+3	Paciente	Usuario que recibe el servicio
+\.
+
+
+--
+-- Data for Name: rol_permiso; Type: TABLE DATA; Schema: public; Owner: usuario
+--
+
+COPY public.rol_permiso (id_rol, id_permiso) FROM stdin;
+1	1
+1	2
+1	3
+1	4
+1	11
+1	12
+2	5
+2	7
+2	8
+2	11
+3	6
+3	9
+3	10
+\.
+
+
+--
+-- Data for Name: sesion; Type: TABLE DATA; Schema: public; Owner: usuario
+--
+
+COPY public.sesion (id_sesion, id_asignacion, id_estado_sesion, id_modalidad, fecha, hora_inicio, hora_fin, fecha_creacion) FROM stdin;
+1	1	2	1	2026-08-05	10:00:00	11:00:00	2026-10-17 19:55:18.030609
+2	1	2	1	2026-08-12	10:00:00	11:00:00	2026-10-17 19:55:18.030609
+3	1	2	1	2026-08-19	10:00:00	11:00:00	2026-10-17 19:55:18.030609
+4	1	1	1	2026-08-26	10:00:00	11:00:00	2026-10-17 19:55:18.030609
+5	2	2	2	2026-08-06	11:00:00	12:00:00	2026-10-17 19:55:18.030609
+6	2	2	2	2026-08-13	11:00:00	12:00:00	2026-10-17 19:55:18.030609
+7	3	2	1	2026-08-07	16:00:00	17:00:00	2026-10-17 19:55:18.030609
+8	3	3	1	2026-08-14	16:00:00	17:00:00	2026-10-17 19:55:18.030609
+9	4	2	1	2026-08-10	09:00:00	10:00:00	2026-10-17 19:55:18.030609
+10	4	2	1	2026-08-17	09:00:00	10:00:00	2026-10-17 19:55:18.030609
+11	5	2	2	2026-08-11	10:00:00	11:00:00	2026-10-17 19:55:18.030609
+12	5	2	2	2026-08-18	10:00:00	11:00:00	2026-10-17 19:55:18.030609
+13	6	2	1	2026-08-12	11:00:00	12:00:00	2026-10-17 19:55:18.030609
+14	6	1	1	2026-08-19	11:00:00	12:00:00	2026-10-17 19:55:18.030609
+15	7	2	1	2026-08-15	16:00:00	17:00:00	2026-10-17 19:55:18.030609
+16	7	2	1	2026-08-22	16:00:00	17:00:00	2026-10-17 19:55:18.030609
+17	8	2	2	2026-08-16	17:00:00	18:00:00	2026-10-17 19:55:18.030609
+18	8	2	2	2026-08-23	17:00:00	18:00:00	2026-10-17 19:55:18.030609
+19	9	2	1	2026-08-17	18:00:00	19:00:00	2026-10-17 19:55:18.030609
+20	9	1	1	2026-08-24	18:00:00	19:00:00	2026-10-17 19:55:18.030609
+21	10	2	1	2026-08-15	09:00:00	10:00:00	2026-10-17 19:55:18.030609
+22	11	2	2	2026-08-16	10:00:00	11:00:00	2026-10-17 19:55:18.030609
+23	12	2	1	2026-08-17	11:00:00	12:00:00	2026-10-17 19:55:18.030609
+24	13	2	2	2026-08-18	12:00:00	13:00:00	2026-10-17 19:55:18.030609
+25	14	2	1	2026-08-19	13:00:00	14:00:00	2026-10-17 19:55:18.030609
+26	15	2	2	2026-08-20	14:00:00	15:00:00	2026-10-17 19:55:18.030609
+27	16	2	1	2026-08-21	15:00:00	16:00:00	2026-10-17 19:55:18.030609
+28	17	2	2	2026-08-22	16:00:00	17:00:00	2026-10-17 19:55:18.030609
+29	18	2	1	2026-08-23	17:00:00	18:00:00	2026-10-17 19:55:18.030609
+30	19	2	2	2026-08-24	18:00:00	19:00:00	2026-10-17 19:55:18.030609
+31	20	2	1	2026-08-25	19:00:00	20:00:00	2026-10-17 19:55:18.030609
+32	21	2	2	2026-08-26	09:00:00	10:00:00	2026-10-17 19:55:18.030609
+33	22	2	1	2026-08-27	10:00:00	11:00:00	2026-10-17 19:55:18.030609
+34	23	2	2	2026-08-28	11:00:00	12:00:00	2026-10-17 19:55:18.030609
+35	24	2	1	2026-08-29	12:00:00	13:00:00	2026-10-17 19:55:18.030609
+36	25	2	2	2026-08-30	13:00:00	14:00:00	2026-10-17 19:55:18.030609
+37	26	2	1	2026-08-31	14:00:00	15:00:00	2026-10-17 19:55:18.030609
+38	27	2	2	2026-09-01	15:00:00	16:00:00	2026-10-17 19:55:18.030609
+39	28	2	1	2026-09-02	16:00:00	17:00:00	2026-10-17 19:55:18.030609
+40	10	1	1	2026-09-03	09:00:00	10:00:00	2026-10-17 19:55:18.030609
+41	11	1	2	2026-09-04	10:00:00	11:00:00	2026-10-17 19:55:18.030609
+42	12	1	1	2026-09-05	11:00:00	12:00:00	2026-10-17 19:55:18.030609
+43	13	1	2	2026-09-06	12:00:00	13:00:00	2026-10-17 19:55:18.030609
+44	14	1	1	2026-09-07	13:00:00	14:00:00	2026-10-17 19:55:18.030609
+45	15	1	2	2026-09-08	14:00:00	15:00:00	2026-10-17 19:55:18.030609
+46	16	1	1	2026-09-09	15:00:00	16:00:00	2026-10-17 19:55:18.030609
+47	17	1	2	2026-09-10	16:00:00	17:00:00	2026-10-17 19:55:18.030609
+48	18	1	1	2026-09-11	17:00:00	18:00:00	2026-10-17 19:55:18.030609
+49	19	1	2	2026-09-12	18:00:00	19:00:00	2026-10-17 19:55:18.030609
+50	20	1	1	2026-09-13	19:00:00	20:00:00	2026-10-17 19:55:18.030609
+52	30	3	2	2026-10-19	13:00:00	14:00:00	2026-10-18 19:46:07.767495
+51	29	3	1	2026-10-19	13:00:00	14:00:00	2026-10-18 19:42:25.19921
+53	30	1	1	2026-10-18	14:23:00	15:23:00	2026-10-18 20:23:10.40861
+\.
+
+
+--
+-- Data for Name: terapeuta; Type: TABLE DATA; Schema: public; Owner: usuario
+--
+
+COPY public.terapeuta (id_terapeuta, id_usuario, id_estado_terapeuta, nombre, apellido_paterno, apellido_materno, cedula_profesional) FROM stdin;
+1	2	1	Alejandro	Treviño	Salinas	CED10001
+2	3	1	Mariana	Garza	García	CED10002
+3	4	1	Roberto	Cantú	Lozano	CED10003
+4	5	1	Sofía	Elizondo	Martínez	CED10004
+5	6	1	Luis	Villarreal	Ríos	CED10005
+6	7	1	Ana	Sada	Gómez	CED10006
+7	8	1	Carlos	Morales	Pérez	CED10007
+8	9	1	Elena	Rojas	Fernández	CED10008
+9	10	1	Fernando	Herrera	Guzmán	CED10009
+10	11	1	Patricia	Sepúlveda	Cárdenas	CED10010
+11	50	1	Paola Fernanda	Taha	Garza	CED10487
+\.
+
+
+--
+-- Data for Name: terapeuta_especialidad; Type: TABLE DATA; Schema: public; Owner: usuario
+--
+
+COPY public.terapeuta_especialidad (id_terapeuta, id_especialidad) FROM stdin;
+1	1
+1	2
+2	2
+2	5
+3	1
+3	3
+4	4
+4	6
+5	1
+5	7
+6	5
+6	9
+7	2
+7	8
+8	1
+9	9
+10	10
+11	1
+11	2
+\.
+
+
+--
+-- Data for Name: tipo_alerta; Type: TABLE DATA; Schema: public; Owner: usuario
+--
+
+COPY public.tipo_alerta (id_tipo_alerta, nombre, descripcion) FROM stdin;
+1	Riesgo Clínico Elevado	Puntuación psicométrica por encima del umbral moderado-alto (>= 15 pts).
+2	Incremento Sintomático	Aumento significativo respecto a la evaluación longitudinal previa.
+3	Inasistencia Reiterada	Cancelaciones consecutivas que comprometen la adherencia terapéutica.
+4	Objetivo Estancado	Objetivo terapéutico sin progreso registrado en más de 3 semanas.
+5	Seguimiento Prioritario	Requiere revisión clínica en la próxima sesión programada.
+\.
+
+
+--
+-- Data for Name: usuario; Type: TABLE DATA; Schema: public; Owner: usuario
+--
+
+COPY public.usuario (id_usuario, id_rol, id_estado_usuario, correo, password_hash, fecha_creacion, ultimo_acceso) FROM stdin;
+2	2	1	terapeuta1@clinica.com	scrypt:32768:8:1$ezLfDsNtl3CFnK8C$14e046aafffceb28fa160eb28abdd79f67f0acdfeb57b5f41a8d7003cf059ef00878cf726cd2d8339e21e757433f498b84288b36a8ef3ebed71b5092d8f3cec3	2026-10-17 19:55:18.010379	\N
+3	2	1	terapeuta2@clinica.com	scrypt:32768:8:1$PxcVSXxGX5PCnkVp$d63a437a5d208e81c5527cba85513b40b28fdd00c42457b4e34918b715ee468abfc991f671d16bf7be825c37ad57016246ea3ca87ea0101a1161fc3cbfacdca0	2026-10-17 19:55:18.010379	\N
+4	2	1	terapeuta3@clinica.com	scrypt:32768:8:1$8dKXygXAi4MUdzOO$031ec4a37527549d248e5cd585de77dc46b7def51b3eb9cfea1c7509f35ea392401907a0a37df6bd1f7046a1f8f74db601ec21e20d8a9843135d7b08a75b0d86	2026-10-17 19:55:18.010379	\N
+5	2	1	terapeuta4@clinica.com	scrypt:32768:8:1$mlJbAqU6gqhW6eJ6$ee07c8520b311b0c717a1f90883eb6fc61acb0ecfe6fa8930a9680bfa1ddf324c5b47a00afd59be41bcb31da5af7e186273971cbc8489687aabda6ac7a92c03a	2026-10-17 19:55:18.010379	\N
+6	2	1	terapeuta5@clinica.com	scrypt:32768:8:1$czCuz1zobP64ImDe$fab873258219fcda8dca682723ab1991de3b95f92b1deedcbc8c8ea3dab52edfc0d113630fa943ae3bfbc3322f5cb5385e4a767b8fe2609b9a83aa729590369b	2026-10-17 19:55:18.010379	\N
+7	2	1	terapeuta6@clinica.com	scrypt:32768:8:1$RA82ln7CbwPSdAOf$62f957172a04d399fcff2b42e9f1a41f88949afd58ec21737cf2efa843b3bb7c9a1bce25c0fe9906ac96cc040026bada813516838e17dcad9076cd30147f672e	2026-10-17 19:55:18.010379	\N
+8	2	1	terapeuta7@clinica.com	scrypt:32768:8:1$WmbK7Uc1heKGxpFM$53e3469d89c090f04d3a860ca66ad8d002b238d60db101f65d48955fe980d339908932e94b69e0be87fa4f985c7957057f4443e94bebd082f3038ca73bd372bf	2026-10-17 19:55:18.010379	\N
+9	2	1	terapeuta8@clinica.com	scrypt:32768:8:1$gJWpV58lXoKEbjjM$c94470b37ba26a99e6e3bd7dff774a9c8653f680c55abdbf4feae2ee068cd372c93e79f08ecf8eebecbb84d3e62ef123f7cb26f99d2986bb918566b06da20d4d	2026-10-17 19:55:18.010379	\N
+10	2	1	terapeuta9@clinica.com	scrypt:32768:8:1$ucq6qCSmTWK7fGlL$3ac75c76abf4bb90a21c64047e67af3d9b0ed3f6562dca06abf6a2e01918ae33d1c0dce486f25658aa94a46dd8938ab62e4cda34d2ade54a8ebe671cde947898	2026-10-17 19:55:18.010379	\N
+11	2	1	terapeuta10@clinica.com	scrypt:32768:8:1$nXziezbpLltp91hT$038946bd69f533632f893d02036d108565d404967897d75436196834ad6a6107f15214a5c1a0cd104bb277e8adaf6e1ede2280ec30b6f928e1e4d4f8ede5c207	2026-10-17 19:55:18.010379	\N
+12	3	1	paciente1@correo.com	scrypt:32768:8:1$N32A2TxZzGOMBZlT$361faed09e0c6810cfd7fd231d3e97aca65c6800d337b6544d887bb617809a96355cc34884dcbb72a5f3416ca65c08a4bda4d2d65f01daf9bd688893e06dc34c	2026-10-17 19:55:18.010379	\N
+13	3	1	paciente2@correo.com	scrypt:32768:8:1$gPdkkEYKBCGB1F2v$23764701ea1403c171030b81d49a078e7ee146c6f8964b743a21db74ba437f0b2781b58b8807cf639c09a348d9c203f76ae9975defb546daaebea17af9ef9da9	2026-10-17 19:55:18.010379	\N
+1	1	1	admin@clinica.com	scrypt:32768:8:1$nJed2mU8SQdyNIlR$3359d818734171072be58ed9f13662d9b1533ca3b7482108386750bb4efc0c0df7e1f46e05c2a929be02e5aa83cb5de1d96d4f33411c1c94ad4b9fb2632957ad	2026-10-17 19:55:18.010379	2026-11-26 22:04:51.901813
+14	3	1	paciente3@correo.com	scrypt:32768:8:1$a2TONRnNhItZaVat$59b23c4ebec173702da48b5a16df6f0db0cecafe4481b2307befbe88a6041d2c4f4d513b9aa4b565ae7d2367c9a34244f63d541ee1d0a0f1c55e0348f4e149cf	2026-10-17 19:55:18.010379	\N
+15	3	1	paciente4@correo.com	scrypt:32768:8:1$Ga5MpM7IKmywdJfy$74183073a89781c15261c6c704e7e20ea948b8e8ef88c587f1a8ea65742c924a9e17af013011fc463e7bc3e80cb38507dea71c1689dc2ff771af8bd140990ff6	2026-10-17 19:55:18.010379	\N
+16	3	1	paciente5@correo.com	scrypt:32768:8:1$jAvE001JM0bGF2XL$1e709a2e15506e666c4c48f4594a5e29664402c389aeee6e7f6744898deb64ef0241a1b6499598efdd879cca5bc6463fb984b97523a7324e6a7f6dbfc25d9e1c	2026-10-17 19:55:18.010379	\N
+17	3	1	paciente6@correo.com	scrypt:32768:8:1$D9GNhHaB34SiAQ8g$bd41b56c35197d4aa7e80991b36e24fe7db48e5ee22b2454c75479f70c511d506e821fb7e0ba1aa0922b80cb6f95e4c80fa7c4c236ce865338c432e233a2cc76	2026-10-17 19:55:18.010379	\N
+18	3	1	paciente7@correo.com	scrypt:32768:8:1$zl6cMPcO5QN2dBVC$57aff57a69190668a163aff3dccca1bd55f662a70f27d9e9fb368808b8fda276d67c81ea74f45dbcf8fbbc30ff200b7c4f5f1b3810e53f988e527d85de37d8c6	2026-10-17 19:55:18.010379	\N
+19	3	1	paciente8@correo.com	scrypt:32768:8:1$QSOR7Xup9HMkHASl$ef80f4d0fc5b840e803bb1777e0b2da13e468950ad01f32c930b2ae9af8a9fe712b074000b9cc12d140e56e42fe57968f34e1b33316a823f5250d596168877ac	2026-10-17 19:55:18.010379	\N
+20	3	1	paciente9@correo.com	scrypt:32768:8:1$RtRZpy9c9josm89m$19824c49911c99be47d494fc08b73a22be5288aa6e644562109c3de9736d541dec59361748ebc635f035172924a7f4dcd42b61e247bf7fc57bdcc8099daabf5e	2026-10-17 19:55:18.010379	\N
+21	3	1	paciente10@correo.com	scrypt:32768:8:1$YoM8uRkzFHRk7xf0$b29059a68dc378557b651e9b07fa43daa47cbf377dfe62d1bba03c59590c3fb6718d8fe716a4571c2baeb66ebefcf5898add37bf54ea02c9c95072c591bad11f	2026-10-17 19:55:18.010379	\N
+22	3	1	paciente11@correo.com	scrypt:32768:8:1$CFUrZf6pNpCAM73d$6bb103468a829a9ad8b322581488c194ffbd7d82e2557e54c9068514921f64843993a20a8ae9f0b6d0b450b027b142daa62ca6e1285d7767c7841ed98418ee33	2026-10-17 19:55:18.010379	\N
+23	3	1	paciente12@correo.com	scrypt:32768:8:1$9vBjFm1LqoC7e9NU$fd0be0741abffd2db99d62b2561c7333ba99391000192d11bab51e7de779b1b86a69a4180eefdc9403a99d18788d566c02b5d2767e2fa53cdbf790efab199b8f	2026-10-17 19:55:18.010379	\N
+24	3	1	paciente13@correo.com	scrypt:32768:8:1$G6MIQVX1r8bsiGa7$3fcea1a70ade61f823b235fb86a03b7810186c6fe24bc882cf3286a157c99774c3df61db68f4f2a9d714fed4f66e7baf0a3bc75c2455b2c2a937535e19d2e0e6	2026-10-17 19:55:18.010379	\N
+25	3	1	paciente14@correo.com	scrypt:32768:8:1$2oVKTNdTLzJHPCra$19dfe286c24ffd6c6b16d0d3a42480d2cd606741fe300d0753a7df81fc683bee3ac9eee485c9cfc180f43c0999b9887468676ff712ad925baf7d4a56c7b118cb	2026-10-17 19:55:18.010379	\N
+26	3	1	paciente15@correo.com	scrypt:32768:8:1$i8oIiUoyRrCHazTo$0d9075fe70fa8ec3e14af9335f5c3ac4c7c24ddc245cc60ff9fd6a2651ad903389dc14f1295b18e3b308204a9240551cc96ee13aa1c4aec721463456c1a057f6	2026-10-17 19:55:18.010379	\N
+27	3	1	paciente16@correo.com	scrypt:32768:8:1$PildSu37aZXH8jBP$a13c8ea4643a70cf61a3a7c03e9e8a3365e67ba60ec5d70c810172d89688a55cb02c0bcb959e652901864aaced0b8dd707c292b0d6cd91b988f8b7c44333b862	2026-10-17 19:55:18.010379	\N
+28	3	1	paciente17@correo.com	scrypt:32768:8:1$MPiv0ZHMy4NbV5sR$673b89da4b34ef0313e79dec1a9145f85cee29f8f8f26fd5efb420de3ca4ede0242708408aed14b7a81b13c7f5d951ba30532c571d3904b252aad357599bdc79	2026-10-17 19:55:18.010379	\N
+29	3	1	paciente18@correo.com	scrypt:32768:8:1$iNBC8Fiaze9iXhra$309e2c43809eb19615f4a4fca001d6a9e279a3d0b464728f4240fc0528661ada5852939443948d5bc3082f3256befb6145ab07ca3a0dc9c0df3aeb0d63c10624	2026-10-17 19:55:18.010379	\N
+30	3	1	paciente19@correo.com	scrypt:32768:8:1$zeCrzi10nr251bUj$1f9e08e0bfa93a716fb59d80244481014f75ea9493f0756683f0a679111645fd0c4e1c85b15d277d58c9b3606ec9e7c4093d111cb4f8c408d73ac787df2c9f28	2026-10-17 19:55:18.010379	\N
+31	3	1	paciente20@correo.com	scrypt:32768:8:1$cdjSVSFblTQb8Sf7$104c2d674b04ce5756457db121f3329f8904a237eaa8c29b2c17e5cd7283926791bc0f3d9cac3128e59bdf3988c94eba46800ec6e22f303e7239a061ca666cd9	2026-10-17 19:55:18.010379	\N
+32	3	1	paciente21@correo.com	scrypt:32768:8:1$XFX1NNENJlrSu4k6$1087ee6c6f27eabee0f99a5c4faa897e802a43f87dacf6ba19672b2b8cab26f27be5cf39702abc1e0c7f6a612c08c4c993b51e1c2c3197b8c2d0d522b8c8cb54	2026-10-17 19:55:18.010379	\N
+33	3	1	paciente22@correo.com	scrypt:32768:8:1$e6fgQO8yJdoNdafT$83de83dde97e482854306a4845618745bf9213daaed992c0e984024425cdbe539e12a6d9fdd482c10372aa12a5f831746063a89abd75a9c035ea2c6991adf997	2026-10-17 19:55:18.010379	\N
+34	3	1	paciente23@correo.com	scrypt:32768:8:1$7g6E3yqTF12Hc4QA$ee8cfc2abe5cda9dca957ba9904e6feffb01d7d97f3033c6c1714175ffddf696d052079751a7ea67bdd665297b13e1789102ecaf8d9c5ec074f0b15dc0fcae90	2026-10-17 19:55:18.010379	\N
+35	3	1	paciente24@correo.com	scrypt:32768:8:1$4ofdOSpIeJWPjis6$845640873a4b0d44376a742502eaeef59b54e826d253549093d4b0e457c5254420ed37763aef72e8fc441585f21fdd37a7394cc654f0fe60f4aeb29e79d0a1c5	2026-10-17 19:55:18.010379	\N
+36	3	1	paciente25@correo.com	scrypt:32768:8:1$IvN23567ploheXa3$8b9b35977ad1bb81edf40a396545c97bdec9f254a145cf9121df267026aca593bd119fa264b05c60efb003c72cf62064bbdb0a9745675021ddf214775532a067	2026-10-17 19:55:18.010379	\N
+37	3	1	paciente26@correo.com	scrypt:32768:8:1$xDQhzPHbw0KaU20X$5532adf7eca3e871f0708a79e9529fa9d035196fced626777a84139c13bb893503053cb0630beea6dfb2dbca63e8972f93bf86e8fe9a111c7ab7c603f8534bbf	2026-10-17 19:55:18.010379	\N
+38	3	1	paciente27@correo.com	scrypt:32768:8:1$tKKaJf4ocW236O2y$d8ab79bd4af00df464c77f55c11fcdea0273d996c638bc6c52b4546da608246455108782212c87db85342ea8af34ce0e3375e738e881d72c616c59df33410e4b	2026-10-17 19:55:18.010379	\N
+39	3	1	paciente28@correo.com	scrypt:32768:8:1$KE9F116dqMrYKK3n$52cc2d5553dba85c1123e23eaf6a036769bf4e8df4b270ff34b068e91f8e888a049b1f805e4b25e8c2c4aa28f9f7316ab06ac7573bfe763aa102990383b64ecb	2026-10-17 19:55:18.010379	\N
+40	3	1	paciente29@correo.com	scrypt:32768:8:1$pSJv6VRoih9V0p6X$3751f6f5a6a392ddbc840017041e1d05024cad9fe8227a9b5105e223b6b9efffc623da7b2a28efaddabca9edd850d4fae007e657e284bbe9fbe77ef93320e3bb	2026-10-17 19:55:18.010379	\N
+41	3	1	paciente30@correo.com	scrypt:32768:8:1$0kuc3WDmleU9SRxU$2a78d0ca09e41e6a5328cb63f0a415b95709fef43a91fe56b231c74eee651bb262018d72eae9eac7a52c1b11344bdf4001d8db90dd09a6ba73d893df38504625	2026-10-17 19:55:18.010379	\N
+42	3	2	paola.taha@gmail.com	scrypt:32768:8:1$PjqhQKDOlJ5V0ieN$1bdff77a6fb39e641bb7476e306d3b256d82634b7954e5b77747adf017eafb68ac1a05da5b69e23ff73cbbf76a449b0ffff6f392697b1107511b8df4cb3cedde	2026-10-18 02:20:41.891364	\N
+45	3	1	paola.tah@gmail.com	scrypt:32768:8:1$i6pUoBBoKoS6ekJE$05079ef984741ee5b69013d4f9e5a44a284f7cf631f156abe80ccbd09df89a8ca979bdbfbcb5a3718d3102664def3f3d88370b24eed24aef93b66b9086ee4303	2026-10-18 02:35:54.020426	\N
+46	2	1	zeus.fernando@gmail.com	scrypt:32768:8:1$gfNSUipAUjChgcXi$a87a0c0292ce19de18c17048c829fa8e07744e6340d5aeb7e47fd8b12d429b69f1a56241279e9ac292fc373cf75ca2363800f67e9db671e9e673bb9213ebed92	2026-10-18 03:05:44.988707	\N
+47	3	1	ce_aguilar@hotmail.com	scrypt:32768:8:1$z6clz8BuPzfmuhKd$c3d28d85331378f3664cf59bf0e21b61b990dc6e4d71bb8e1cbb8e77ed825b2bfdc984c8323b6fbb029a2d39e158bd991747b588bfb8ce5ec0d96f9b39344ac3	2026-10-18 03:08:25.882202	\N
+48	3	2	eduardo.aguilar@directlink.net.mx	scrypt:32768:8:1$28vHEWzqcAyOcrBt$cc8a44db8f8270c48167f57e9e9cf2a81927647e8a0f3402ef5dcbf14788674f08889faffdc6dbafacc9b7b10e2e41f9413959b736e5a377be559932e2d17220	2026-10-18 03:37:49.230778	\N
+52	3	2	email@gmail.com	scrypt:32768:8:1$F3qnbKPJ1rW0UlEH$947e6f947d9078a28a173628524762a19121466f6d1497c9743e3213b483b5869100e487d55f26a6d222df6b174a2d3236f7829ffd61b6eb96902e9c33981770	2026-10-22 14:41:28.265484	\N
+50	2	1	paola.terapeuta@clinica.com	scrypt:32768:8:1$CGMEvwdI30D4WPyb$abdd0cc43bcfbdcf9c63236f3a269b7fdf584aa10fff8f7a075e9d0ee04deef62752d102c6a8c0aa504d5ced279c3ef3e2cfb6c1661ad6b4ed1bbe9d8aae93e6	2026-10-18 22:07:13.917424	2026-11-26 22:08:31.862734
+51	3	1	carlos.paciente@clinica.com	scrypt:32768:8:1$pFvaN6CSan2V1Eg6$58c588d643ae437b3ea2be96c7740930127e9f4b87e5ae46f3b62349ea7abb2216cf86d5edbd6bf2e8f2a415d6ff84fe3d130c2ad2f63416e5f613f16b069766	2026-10-18 23:06:25.68	2026-11-26 22:09:28.640497
+\.
+
+
+--
+
+
+-- 4. Restricciones PK, UNIQUE, CHECK y Llaves Foráneas (FK)
+
+-- Name: alerta alerta_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.alerta
+    ADD CONSTRAINT alerta_pkey PRIMARY KEY (id_alerta);
+
+
+--
+
+-- Name: aplicacion_instrumento aplicacion_instrumento_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.aplicacion_instrumento
+    ADD CONSTRAINT aplicacion_instrumento_pkey PRIMARY KEY (id_aplicacion);
+
+
+--
+
+-- Name: asignacion_terapeuta_paciente asignacion_terapeuta_paciente_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.asignacion_terapeuta_paciente
+    ADD CONSTRAINT asignacion_terapeuta_paciente_pkey PRIMARY KEY (id_asignacion);
+
+
+--
+
+-- Name: auditoria auditoria_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.auditoria
+    ADD CONSTRAINT auditoria_pkey PRIMARY KEY (id_auditoria);
+
+
+--
+
+-- Name: dimension_instrumento dimension_instrumento_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.dimension_instrumento
+    ADD CONSTRAINT dimension_instrumento_pkey PRIMARY KEY (id_dimension);
+
+
+--
+
+-- Name: especialidad especialidad_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.especialidad
+    ADD CONSTRAINT especialidad_pkey PRIMARY KEY (id_especialidad);
+
+
+--
+
+-- Name: estado_asignacion estado_asignacion_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.estado_asignacion
+    ADD CONSTRAINT estado_asignacion_pkey PRIMARY KEY (id_estado_asignacion);
+
+
+--
+
+-- Name: estado_objetivo estado_objetivo_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.estado_objetivo
+    ADD CONSTRAINT estado_objetivo_pkey PRIMARY KEY (id_estado_objetivo);
+
+
+--
+
+-- Name: estado_paciente estado_paciente_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.estado_paciente
+    ADD CONSTRAINT estado_paciente_pkey PRIMARY KEY (id_estado_paciente);
+
+
+--
+
+-- Name: estado_plan estado_plan_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.estado_plan
+    ADD CONSTRAINT estado_plan_pkey PRIMARY KEY (id_estado_plan);
+
+
+--
+
+-- Name: estado_sesion estado_sesion_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.estado_sesion
+    ADD CONSTRAINT estado_sesion_pkey PRIMARY KEY (id_estado_sesion);
+
+
+--
+
+-- Name: estado_terapeuta estado_terapeuta_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.estado_terapeuta
+    ADD CONSTRAINT estado_terapeuta_pkey PRIMARY KEY (id_estado_terapeuta);
+
+
+--
+
+-- Name: estado_usuario estado_usuario_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.estado_usuario
+    ADD CONSTRAINT estado_usuario_pkey PRIMARY KEY (id_estado_usuario);
+
+
+--
+
+-- Name: historial_objetivo historial_objetivo_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.historial_objetivo
+    ADD CONSTRAINT historial_objetivo_pkey PRIMARY KEY (id_historial);
+
+
+--
+
+-- Name: instrumento instrumento_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.instrumento
+    ADD CONSTRAINT instrumento_pkey PRIMARY KEY (id_instrumento);
+
+
+--
+
+-- Name: modalidad_sesion modalidad_sesion_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.modalidad_sesion
+    ADD CONSTRAINT modalidad_sesion_pkey PRIMARY KEY (id_modalidad);
+
+
+--
+
+-- Name: objetivo objetivo_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.objetivo
+    ADD CONSTRAINT objetivo_pkey PRIMARY KEY (id_objetivo);
+
+
+--
+
+-- Name: paciente paciente_id_usuario_key; Type: CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.paciente
+    ADD CONSTRAINT paciente_id_usuario_key UNIQUE (id_usuario);
+
+
+--
+
+-- Name: paciente paciente_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.paciente
+    ADD CONSTRAINT paciente_pkey PRIMARY KEY (id_paciente);
+
+
+--
+
+-- Name: permiso permiso_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.permiso
+    ADD CONSTRAINT permiso_pkey PRIMARY KEY (id_permiso);
+
+
+--
+
+-- Name: plan_terapeutico plan_terapeutico_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.plan_terapeutico
+    ADD CONSTRAINT plan_terapeutico_pkey PRIMARY KEY (id_plan);
+
+
+--
+
+-- Name: referencia_bitacora referencia_bitacora_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.referencia_bitacora
+    ADD CONSTRAINT referencia_bitacora_pkey PRIMARY KEY (id_referencia);
+
+
+--
+
+-- Name: referencia_resumen referencia_resumen_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.referencia_resumen
+    ADD CONSTRAINT referencia_resumen_pkey PRIMARY KEY (id_referencia);
+
+
+--
+
+-- Name: resultado_instrumento resultado_instrumento_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.resultado_instrumento
+    ADD CONSTRAINT resultado_instrumento_pkey PRIMARY KEY (id_resultado);
+
+
+--
+
+-- Name: rol_permiso rol_permiso_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.rol_permiso
+    ADD CONSTRAINT rol_permiso_pkey PRIMARY KEY (id_rol, id_permiso);
+
+
+--
+
+-- Name: rol rol_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.rol
+    ADD CONSTRAINT rol_pkey PRIMARY KEY (id_rol);
+
+
+--
+
+-- Name: sesion sesion_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.sesion
+    ADD CONSTRAINT sesion_pkey PRIMARY KEY (id_sesion);
+
+
+--
+
+-- Name: terapeuta terapeuta_cedula_profesional_key; Type: CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.terapeuta
+    ADD CONSTRAINT terapeuta_cedula_profesional_key UNIQUE (cedula_profesional);
+
+
+--
+
+-- Name: terapeuta_especialidad terapeuta_especialidad_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.terapeuta_especialidad
+    ADD CONSTRAINT terapeuta_especialidad_pkey PRIMARY KEY (id_terapeuta, id_especialidad);
+
+
+--
+
+-- Name: terapeuta terapeuta_id_usuario_key; Type: CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.terapeuta
+    ADD CONSTRAINT terapeuta_id_usuario_key UNIQUE (id_usuario);
+
+
+--
+
+-- Name: terapeuta terapeuta_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.terapeuta
+    ADD CONSTRAINT terapeuta_pkey PRIMARY KEY (id_terapeuta);
+
+
+--
+
+-- Name: tipo_alerta tipo_alerta_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.tipo_alerta
+    ADD CONSTRAINT tipo_alerta_pkey PRIMARY KEY (id_tipo_alerta);
+
+
+--
+
+-- Name: usuario usuario_correo_key; Type: CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.usuario
+    ADD CONSTRAINT usuario_correo_key UNIQUE (correo);
+
+
+--
+
+-- Name: usuario usuario_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.usuario
+    ADD CONSTRAINT usuario_pkey PRIMARY KEY (id_usuario);
+
+
+--
+
+-- Name: alerta alerta_id_paciente_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.alerta
+    ADD CONSTRAINT alerta_id_paciente_fkey FOREIGN KEY (id_paciente) REFERENCES public.paciente(id_paciente);
+
+
+--
+
+-- Name: alerta alerta_id_terapeuta_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.alerta
+    ADD CONSTRAINT alerta_id_terapeuta_fkey FOREIGN KEY (id_terapeuta) REFERENCES public.terapeuta(id_terapeuta);
+
+
+--
+
+-- Name: alerta alerta_id_tipo_alerta_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.alerta
+    ADD CONSTRAINT alerta_id_tipo_alerta_fkey FOREIGN KEY (id_tipo_alerta) REFERENCES public.tipo_alerta(id_tipo_alerta);
+
+
+--
+
+-- Name: aplicacion_instrumento aplicacion_instrumento_id_instrumento_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.aplicacion_instrumento
+    ADD CONSTRAINT aplicacion_instrumento_id_instrumento_fkey FOREIGN KEY (id_instrumento) REFERENCES public.instrumento(id_instrumento);
+
+
+--
+
+-- Name: aplicacion_instrumento aplicacion_instrumento_id_paciente_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.aplicacion_instrumento
+    ADD CONSTRAINT aplicacion_instrumento_id_paciente_fkey FOREIGN KEY (id_paciente) REFERENCES public.paciente(id_paciente);
+
+
+--
+
+-- Name: aplicacion_instrumento aplicacion_instrumento_id_terapeuta_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.aplicacion_instrumento
+    ADD CONSTRAINT aplicacion_instrumento_id_terapeuta_fkey FOREIGN KEY (id_terapeuta) REFERENCES public.terapeuta(id_terapeuta);
+
+
+--
+
+-- Name: asignacion_terapeuta_paciente asignacion_terapeuta_paciente_asignado_por_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.asignacion_terapeuta_paciente
+    ADD CONSTRAINT asignacion_terapeuta_paciente_asignado_por_fkey FOREIGN KEY (asignado_por) REFERENCES public.usuario(id_usuario);
+
+
+--
+
+-- Name: asignacion_terapeuta_paciente asignacion_terapeuta_paciente_id_estado_asignacion_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.asignacion_terapeuta_paciente
+    ADD CONSTRAINT asignacion_terapeuta_paciente_id_estado_asignacion_fkey FOREIGN KEY (id_estado_asignacion) REFERENCES public.estado_asignacion(id_estado_asignacion);
+
+
+--
+
+-- Name: asignacion_terapeuta_paciente asignacion_terapeuta_paciente_id_paciente_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.asignacion_terapeuta_paciente
+    ADD CONSTRAINT asignacion_terapeuta_paciente_id_paciente_fkey FOREIGN KEY (id_paciente) REFERENCES public.paciente(id_paciente);
+
+
+--
+
+-- Name: asignacion_terapeuta_paciente asignacion_terapeuta_paciente_id_terapeuta_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.asignacion_terapeuta_paciente
+    ADD CONSTRAINT asignacion_terapeuta_paciente_id_terapeuta_fkey FOREIGN KEY (id_terapeuta) REFERENCES public.terapeuta(id_terapeuta);
+
+
+--
+
+-- Name: auditoria auditoria_id_usuario_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.auditoria
+    ADD CONSTRAINT auditoria_id_usuario_fkey FOREIGN KEY (id_usuario) REFERENCES public.usuario(id_usuario) ON DELETE SET NULL;
+
+
+--
+
+-- Name: dimension_instrumento dimension_instrumento_id_instrumento_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.dimension_instrumento
+    ADD CONSTRAINT dimension_instrumento_id_instrumento_fkey FOREIGN KEY (id_instrumento) REFERENCES public.instrumento(id_instrumento) ON DELETE CASCADE;
+
+
+--
+
+-- Name: historial_objetivo historial_objetivo_id_objetivo_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.historial_objetivo
+    ADD CONSTRAINT historial_objetivo_id_objetivo_fkey FOREIGN KEY (id_objetivo) REFERENCES public.objetivo(id_objetivo);
+
+
+--
+
+-- Name: historial_objetivo historial_objetivo_registrado_por_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.historial_objetivo
+    ADD CONSTRAINT historial_objetivo_registrado_por_fkey FOREIGN KEY (registrado_por) REFERENCES public.usuario(id_usuario);
+
+
+--
+
+-- Name: objetivo objetivo_id_estado_objetivo_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.objetivo
+    ADD CONSTRAINT objetivo_id_estado_objetivo_fkey FOREIGN KEY (id_estado_objetivo) REFERENCES public.estado_objetivo(id_estado_objetivo);
+
+
+--
+
+-- Name: objetivo objetivo_id_plan_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.objetivo
+    ADD CONSTRAINT objetivo_id_plan_fkey FOREIGN KEY (id_plan) REFERENCES public.plan_terapeutico(id_plan);
+
+
+--
+
+-- Name: paciente paciente_id_estado_paciente_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.paciente
+    ADD CONSTRAINT paciente_id_estado_paciente_fkey FOREIGN KEY (id_estado_paciente) REFERENCES public.estado_paciente(id_estado_paciente);
+
+
+--
+
+-- Name: paciente paciente_id_usuario_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.paciente
+    ADD CONSTRAINT paciente_id_usuario_fkey FOREIGN KEY (id_usuario) REFERENCES public.usuario(id_usuario);
+
+
+--
+
+-- Name: plan_terapeutico plan_terapeutico_id_asignacion_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.plan_terapeutico
+    ADD CONSTRAINT plan_terapeutico_id_asignacion_fkey FOREIGN KEY (id_asignacion) REFERENCES public.asignacion_terapeuta_paciente(id_asignacion);
+
+
+--
+
+-- Name: plan_terapeutico plan_terapeutico_id_estado_plan_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.plan_terapeutico
+    ADD CONSTRAINT plan_terapeutico_id_estado_plan_fkey FOREIGN KEY (id_estado_plan) REFERENCES public.estado_plan(id_estado_plan);
+
+
+--
+
+-- Name: referencia_bitacora referencia_bitacora_id_paciente_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.referencia_bitacora
+    ADD CONSTRAINT referencia_bitacora_id_paciente_fkey FOREIGN KEY (id_paciente) REFERENCES public.paciente(id_paciente);
+
+
+--
+
+-- Name: referencia_resumen referencia_resumen_id_sesion_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.referencia_resumen
+    ADD CONSTRAINT referencia_resumen_id_sesion_fkey FOREIGN KEY (id_sesion) REFERENCES public.sesion(id_sesion);
+
+
+--
+
+-- Name: resultado_instrumento resultado_instrumento_id_aplicacion_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.resultado_instrumento
+    ADD CONSTRAINT resultado_instrumento_id_aplicacion_fkey FOREIGN KEY (id_aplicacion) REFERENCES public.aplicacion_instrumento(id_aplicacion);
+
+
+--
+
+-- Name: resultado_instrumento resultado_instrumento_id_dimension_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.resultado_instrumento
+    ADD CONSTRAINT resultado_instrumento_id_dimension_fkey FOREIGN KEY (id_dimension) REFERENCES public.dimension_instrumento(id_dimension);
+
+
+--
+
+-- Name: rol_permiso rol_permiso_id_permiso_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.rol_permiso
+    ADD CONSTRAINT rol_permiso_id_permiso_fkey FOREIGN KEY (id_permiso) REFERENCES public.permiso(id_permiso) ON DELETE CASCADE;
+
+
+--
+
+-- Name: rol_permiso rol_permiso_id_rol_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.rol_permiso
+    ADD CONSTRAINT rol_permiso_id_rol_fkey FOREIGN KEY (id_rol) REFERENCES public.rol(id_rol) ON DELETE CASCADE;
+
+
+--
+
+-- Name: sesion sesion_id_asignacion_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.sesion
+    ADD CONSTRAINT sesion_id_asignacion_fkey FOREIGN KEY (id_asignacion) REFERENCES public.asignacion_terapeuta_paciente(id_asignacion);
+
+
+--
+
+-- Name: sesion sesion_id_estado_sesion_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.sesion
+    ADD CONSTRAINT sesion_id_estado_sesion_fkey FOREIGN KEY (id_estado_sesion) REFERENCES public.estado_sesion(id_estado_sesion);
+
+
+--
+
+-- Name: sesion sesion_id_modalidad_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.sesion
+    ADD CONSTRAINT sesion_id_modalidad_fkey FOREIGN KEY (id_modalidad) REFERENCES public.modalidad_sesion(id_modalidad);
+
+
+--
+
+-- Name: terapeuta_especialidad terapeuta_especialidad_id_especialidad_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.terapeuta_especialidad
+    ADD CONSTRAINT terapeuta_especialidad_id_especialidad_fkey FOREIGN KEY (id_especialidad) REFERENCES public.especialidad(id_especialidad) ON DELETE CASCADE;
+
+
+--
+
+-- Name: terapeuta_especialidad terapeuta_especialidad_id_terapeuta_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.terapeuta_especialidad
+    ADD CONSTRAINT terapeuta_especialidad_id_terapeuta_fkey FOREIGN KEY (id_terapeuta) REFERENCES public.terapeuta(id_terapeuta) ON DELETE CASCADE;
+
+
+--
+
+-- Name: terapeuta terapeuta_id_estado_terapeuta_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.terapeuta
+    ADD CONSTRAINT terapeuta_id_estado_terapeuta_fkey FOREIGN KEY (id_estado_terapeuta) REFERENCES public.estado_terapeuta(id_estado_terapeuta);
+
+
+--
+
+-- Name: terapeuta terapeuta_id_usuario_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.terapeuta
+    ADD CONSTRAINT terapeuta_id_usuario_fkey FOREIGN KEY (id_usuario) REFERENCES public.usuario(id_usuario);
+
+
+--
+
+-- Name: usuario usuario_id_estado_usuario_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.usuario
+    ADD CONSTRAINT usuario_id_estado_usuario_fkey FOREIGN KEY (id_estado_usuario) REFERENCES public.estado_usuario(id_estado_usuario);
+
+
+--
+
+-- Name: usuario usuario_id_rol_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+--
+
+ALTER TABLE ONLY public.usuario
+    ADD CONSTRAINT usuario_id_rol_fkey FOREIGN KEY (id_rol) REFERENCES public.rol(id_rol);
+
+
+--
+-- PostgreSQL database dump complete
+--
+
+\unrestrict pQRIxZT8tcY7aMrGDBbMfjwPKjfqMXzetVNxJa4fN0XrAIKQIt6vfM5cbvqxdO1

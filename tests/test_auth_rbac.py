@@ -109,12 +109,13 @@ def test_login_y_logout_establecen_y_limpian_sesion(client):
 
 
 def test_rbac_admin_permitido_y_bloqueado_en_contenido_clinico_privado(admin_client):
-    """Admin (rol 1) opera administración global pero está bloqueado en datos clínicos privados (R4)."""
-    for ruta_ok in ("/", "/tablero", "/pacientes", "/terapeutas", "/asignaciones", "/sesiones", "/alertas", "/reportes", "/auditoria"):
+    """Admin (rol 1) opera administración global pero está bloqueado en alertas y datos clínicos privados (R4)."""
+    for ruta_ok in ("/", "/tablero", "/pacientes", "/terapeutas", "/asignaciones", "/sesiones", "/reportes", "/auditoria"):
         resp = admin_client.get(ruta_ok, follow_redirects=False)
         assert resp.status_code == 200, f"Admin debería tener 200 en {ruta_ok}, recibió {resp.status_code}"
 
     for ruta_privada in (
+        "/alertas",
         "/mis_pacientes",
         "/bitacoras",
         "/bitacoras/paciente/33",
@@ -128,6 +129,58 @@ def test_rbac_admin_permitido_y_bloqueado_en_contenido_clinico_privado(admin_cli
         assert resp.status_code == 302, (
             f"Admin debe estar bloqueado (302) en contenido privado {ruta_privada}, recibió {resp.status_code}"
         )
+
+
+def test_rbac_admin_bloqueado_en_alertas_y_reportes_clinicos_nominales(admin_client):
+    """Admin (rol 1) no puede consultar ni descargar reportes clínicos nominales ni atender alertas."""
+    for ruta_clinica in (
+        "/reportes?vista=progreso",
+        "/reportes?vista=instrumentos",
+        "/reportes?vista=planes",
+        "/reportes?vista=evolucion",
+        "/reportes/descargar/progreso/pdf",
+        "/reportes/descargar/instrumentos/xlsx",
+        "/reportes/descargar/planes/csv",
+    ):
+        resp = admin_client.get(ruta_clinica, follow_redirects=False)
+        assert resp.status_code == 302, f"Admin debe recibir 302 en reporte clínico {ruta_clinica}"
+
+    resp_post = admin_client.post("/alertas/atender/1", follow_redirects=False)
+    assert resp_post.status_code == 302, "Admin no debe poder cerrar alertas clínicas."
+
+
+def test_csrf_protege_formularios_post_cuando_esta_activo(client):
+    """Con CSRF habilitado, POST sin token válido devuelve 400 y con token de plantilla procede."""
+    import re
+    import app as clinica_app
+
+    prev = clinica_app.app.config.get("CSRF_ENABLED")
+    clinica_app.app.config["CSRF_ENABLED"] = True
+    try:
+        # 1. POST sin token CSRF -> bloqueado con 400
+        resp_sin = client.post(
+            "/login",
+            data={"correo": "admin@clinica.com", "password": "12345"},
+            follow_redirects=False,
+        )
+        assert resp_sin.status_code == 400
+
+        # 2. Extraer token CSRF real del HTML de /login -> permitido (302)
+        html_login = client.get("/login").get_data(as_text=True)
+        match = re.search(r'name="csrf_token"\s+value="([0-9a-f]+)"', html_login)
+        assert match is not None, "Falta campo oculto csrf_token en login.html"
+
+        resp_con = client.post(
+            "/login",
+            data={"correo": "admin@clinica.com", "password": "12345", "csrf_token": match.group(1)},
+            follow_redirects=False,
+        )
+        assert resp_con.status_code == 302
+    finally:
+        if prev is None:
+            clinica_app.app.config.pop("CSRF_ENABLED", None)
+        else:
+            clinica_app.app.config["CSRF_ENABLED"] = prev
 
 
 def test_rbac_terapeuta_propiedad_y_aislamiento(terapeuta_client):

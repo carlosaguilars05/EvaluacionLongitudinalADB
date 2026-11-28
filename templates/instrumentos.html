@@ -15,6 +15,7 @@
     <div class="tarjeta-clinica">
         <h2 style="color: #1e3a8a; font-size: 1.1rem; margin-bottom: 0.85rem;">+ Asignar Cuestionario a un Paciente</h2>
         <form action="{{ url_for('asignar_instrumento') }}" method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="fila-form">
                 <div class="grupo-form">
                     <label for="id_paciente">Paciente:</label>

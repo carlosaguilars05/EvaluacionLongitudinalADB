@@ -29,8 +29,13 @@ dist/
 *.tmp
 *.log
 
-# Sistema operativo / IDE
+# Sistema operativo / IDE / archivos internos de trabajo
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
+.agents/
+AGENTS.md
+~$*
+docs/CONTEXTO_AUDITORIA_RUBRICA_E_INSTRUCCIONES.md
+docs/DOCUMENTACION_FINAL_EQUIPO01.md

@@ -2,7 +2,6 @@
 -- PostgreSQL database dump
 --
 
-\restrict pQRIxZT8tcY7aMrGDBbMfjwPKjfqMXzetVNxJa4fN0XrAIKQIt6vfM5cbvqxdO1
 
 -- Dumped from database version 17.12
 -- Dumped by pg_dump version 17.12
@@ -10,7 +9,6 @@
 SET statement_timeout = 0;
 SET lock_timeout = 0;
 SET idle_in_transaction_session_timeout = 0;
-SET transaction_timeout = 0;
 SET client_encoding = 'UTF8';
 SET standard_conforming_strings = on;
 SELECT pg_catalog.set_config('search_path', '', false);
@@ -20,7 +18,7 @@ SET client_min_messages = warning;
 SET row_security = off;
 
 --
--- Name: fn_alerta_riesgo_instrumento(); Type: FUNCTION; Schema: public; Owner: usuario
+-- Name: fn_alerta_riesgo_instrumento(); Type: FUNCTION; Schema: public; Owner: -
 --
 
 CREATE FUNCTION public.fn_alerta_riesgo_instrumento() RETURNS trigger
@@ -70,10 +68,8 @@ END;
 $$;
 
 
-ALTER FUNCTION public.fn_alerta_riesgo_instrumento() OWNER TO usuario;
-
 --
--- Name: fn_auditoria_clinica(); Type: FUNCTION; Schema: public; Owner: usuario
+-- Name: fn_auditoria_clinica(); Type: FUNCTION; Schema: public; Owner: -
 --
 
 CREATE FUNCTION public.fn_auditoria_clinica() RETURNS trigger
@@ -128,10 +124,8 @@ END;
 $$;
 
 
-ALTER FUNCTION public.fn_auditoria_clinica() OWNER TO usuario;
-
 --
--- Name: fn_progreso_reactivo_objetivo(); Type: FUNCTION; Schema: public; Owner: usuario
+-- Name: fn_progreso_reactivo_objetivo(); Type: FUNCTION; Schema: public; Owner: -
 --
 
 CREATE FUNCTION public.fn_progreso_reactivo_objetivo() RETURNS trigger
@@ -172,10 +166,8 @@ END;
 $$;
 
 
-ALTER FUNCTION public.fn_progreso_reactivo_objetivo() OWNER TO usuario;
-
 --
--- Name: fn_validar_sesion_integridad(); Type: FUNCTION; Schema: public; Owner: usuario
+-- Name: fn_validar_sesion_integridad(); Type: FUNCTION; Schema: public; Owner: -
 --
 
 CREATE FUNCTION public.fn_validar_sesion_integridad() RETURNS trigger
@@ -206,6 +198,9 @@ BEGIN
     END IF;
 
     IF NEW.id_estado_sesion = 1 THEN
+        -- Serializar reservas concurrentes del mismo terapeuta y fecha bajo READ COMMITTED
+        PERFORM pg_advisory_xact_lock(v_id_terapeuta, (NEW.fecha - DATE '2000-01-01'));
+
         SELECT COUNT(*) INTO v_conflictos
         FROM public.sesion s
         JOIN public.asignacion_terapeuta_paciente a ON s.id_asignacion = a.id_asignacion
@@ -226,10 +221,8 @@ END;
 $$;
 
 
-ALTER FUNCTION public.fn_validar_sesion_integridad() OWNER TO usuario;
-
 --
--- Name: sp_actualizar_paciente(integer, character varying, character varying, character varying, character varying); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_actualizar_paciente(integer, character varying, character varying, character varying, character varying); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_actualizar_paciente(IN p_id_paciente integer, IN p_telefono character varying, IN p_nombre character varying, IN p_ap_pat character varying, IN p_ap_mat character varying, OUT p_mensaje character varying)
@@ -249,10 +242,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_actualizar_paciente(IN p_id_paciente integer, IN p_telefono character varying, IN p_nombre character varying, IN p_ap_pat character varying, IN p_ap_mat character varying, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_actualizar_password_usuario(integer, character varying); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_actualizar_password_usuario(integer, character varying); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_actualizar_password_usuario(IN p_id_usuario integer, IN p_password_hash character varying, OUT p_mensaje character varying)
@@ -271,10 +262,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_actualizar_password_usuario(IN p_id_usuario integer, IN p_password_hash character varying, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_actualizar_terapeuta(integer, character varying, character varying, character varying, character varying); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_actualizar_terapeuta(integer, character varying, character varying, character varying, character varying); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_actualizar_terapeuta(IN p_id_terapeuta integer, IN p_nombre character varying, IN p_ap_pat character varying, IN p_ap_mat character varying, IN p_cedula character varying, OUT p_mensaje character varying)
@@ -294,10 +283,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_actualizar_terapeuta(IN p_id_terapeuta integer, IN p_nombre character varying, IN p_ap_pat character varying, IN p_ap_mat character varying, IN p_cedula character varying, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_agendar_sesion(integer, integer, date, time without time zone, time without time zone); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_agendar_sesion(integer, integer, date, time without time zone, time without time zone); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_agendar_sesion(IN p_id_asignacion integer, IN p_id_modalidad integer, IN p_fecha date, IN p_hora_inicio time without time zone, IN p_hora_fin time without time zone, OUT p_id_nueva_sesion integer, OUT p_mensaje character varying)
@@ -342,10 +329,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_agendar_sesion(IN p_id_asignacion integer, IN p_id_modalidad integer, IN p_fecha date, IN p_hora_inicio time without time zone, IN p_hora_fin time without time zone, OUT p_id_nueva_sesion integer, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_asignar_instrumento(integer, integer, integer); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_asignar_instrumento(integer, integer, integer); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_asignar_instrumento(IN p_id_instrumento integer, IN p_id_paciente integer, IN p_id_terapeuta integer, OUT p_id_aplicacion integer, OUT p_mensaje character varying)
@@ -379,10 +364,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_asignar_instrumento(IN p_id_instrumento integer, IN p_id_paciente integer, IN p_id_terapeuta integer, OUT p_id_aplicacion integer, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_asignar_terapeuta_paciente(integer, integer, integer); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_asignar_terapeuta_paciente(integer, integer, integer); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_asignar_terapeuta_paciente(IN p_id_terapeuta integer, IN p_id_paciente integer, IN p_asignado_por integer, OUT p_id_asignacion integer, OUT p_mensaje character varying)
@@ -402,10 +385,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_asignar_terapeuta_paciente(IN p_id_terapeuta integer, IN p_id_paciente integer, IN p_asignado_por integer, OUT p_id_asignacion integer, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_atender_alerta(integer, integer); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_atender_alerta(integer, integer); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_atender_alerta(IN p_id_alerta integer, IN p_id_terapeuta integer, OUT p_atendida boolean, OUT p_mensaje character varying)
@@ -437,10 +418,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_atender_alerta(IN p_id_alerta integer, IN p_id_terapeuta integer, OUT p_atendida boolean, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_cancelar_sesion(integer); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_cancelar_sesion(integer); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_cancelar_sesion(IN p_id_sesion integer, OUT p_mensaje character varying)
@@ -460,10 +439,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_cancelar_sesion(IN p_id_sesion integer, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_completar_sesion(integer); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_completar_sesion(integer); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_completar_sesion(IN p_id_sesion integer, OUT p_mensaje character varying)
@@ -479,10 +456,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_completar_sesion(IN p_id_sesion integer, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_consultar_agenda_global(refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_consultar_agenda_global(refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_consultar_agenda_global(INOUT p_cursor refcursor, OUT p_mensaje character varying)
@@ -502,10 +477,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_consultar_agenda_global(INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_consultar_agenda_paciente(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_consultar_agenda_paciente(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_consultar_agenda_paciente(IN p_id_paciente integer, INOUT p_cursor refcursor, OUT p_mensaje character varying)
@@ -528,10 +501,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_consultar_agenda_paciente(IN p_id_paciente integer, INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_consultar_agenda_terapeuta(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_consultar_agenda_terapeuta(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_consultar_agenda_terapeuta(IN p_id_terapeuta integer, INOUT p_cursor refcursor, OUT p_mensaje character varying)
@@ -555,10 +526,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_consultar_agenda_terapeuta(IN p_id_terapeuta integer, INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_consultar_alertas_activas(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_consultar_alertas_activas(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_consultar_alertas_activas(IN p_id_terapeuta integer, INOUT p_cursor refcursor, OUT p_mensaje character varying)
@@ -587,10 +556,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_consultar_alertas_activas(IN p_id_terapeuta integer, INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_consultar_aplicaciones_instrumentos(integer, integer, refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_consultar_aplicaciones_instrumentos(integer, integer, refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_consultar_aplicaciones_instrumentos(IN p_id_terapeuta integer, IN p_id_paciente integer, INOUT p_cursor refcursor, OUT p_mensaje character varying)
@@ -628,10 +595,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_consultar_aplicaciones_instrumentos(IN p_id_terapeuta integer, IN p_id_paciente integer, INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_consultar_asignaciones_terapeuta(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_consultar_asignaciones_terapeuta(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_consultar_asignaciones_terapeuta(IN p_id_terapeuta integer, INOUT p_cursor refcursor, OUT p_mensaje character varying)
@@ -654,10 +619,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_consultar_asignaciones_terapeuta(IN p_id_terapeuta integer, INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_consultar_asignaciones_vigentes(refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_consultar_asignaciones_vigentes(refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_consultar_asignaciones_vigentes(INOUT p_cursor refcursor, OUT p_mensaje character varying)
@@ -676,10 +639,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_consultar_asignaciones_vigentes(INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_consultar_auditoria(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_consultar_auditoria(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_consultar_auditoria(IN p_limite integer, INOUT p_cursor refcursor, OUT p_mensaje character varying)
@@ -700,10 +661,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_consultar_auditoria(IN p_limite integer, INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_consultar_directorio_pacientes(refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_consultar_directorio_pacientes(refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_consultar_directorio_pacientes(INOUT p_cursor refcursor, OUT p_mensaje character varying)
@@ -723,10 +682,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_consultar_directorio_pacientes(INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_consultar_directorio_terapeutas(refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_consultar_directorio_terapeutas(refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_consultar_directorio_terapeutas(INOUT p_cursor refcursor, OUT p_mensaje character varying)
@@ -748,10 +705,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_consultar_directorio_terapeutas(INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_consultar_especialidades(refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_consultar_especialidades(refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_consultar_especialidades(INOUT p_cursor refcursor, OUT p_mensaje character varying)
@@ -771,10 +726,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_consultar_especialidades(INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_consultar_historial_objetivos(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_consultar_historial_objetivos(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_consultar_historial_objetivos(IN p_id_objetivo integer, INOUT p_cursor refcursor, OUT p_mensaje character varying)
@@ -795,10 +748,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_consultar_historial_objetivos(IN p_id_objetivo integer, INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_consultar_metricas_dashboard(); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_consultar_metricas_dashboard(); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_consultar_metricas_dashboard(OUT p_total_pacientes integer, OUT p_total_terapeutas integer, OUT p_total_asignaciones integer, OUT p_citas_hoy integer)
@@ -831,10 +782,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_consultar_metricas_dashboard(OUT p_total_pacientes integer, OUT p_total_terapeutas integer, OUT p_total_asignaciones integer, OUT p_citas_hoy integer) OWNER TO usuario;
-
 --
--- Name: sp_consultar_mis_pacientes(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_consultar_mis_pacientes(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_consultar_mis_pacientes(IN p_id_terapeuta integer, INOUT p_cursor refcursor)
@@ -842,25 +791,31 @@ CREATE PROCEDURE public.sp_consultar_mis_pacientes(IN p_id_terapeuta integer, IN
     AS $$
 BEGIN
     OPEN p_cursor FOR
-        SELECT p.id_paciente, 
-               p.nombre, 
-               p.apellido_paterno, 
-               p.apellido_materno, 
-               p.fecha_nacimiento, 
-               p.sexo, 
+        SELECT DISTINCT
+               p.id_paciente,
+               p.nombre,
+               p.apellido_paterno,
+               p.apellido_materno,
+               p.fecha_nacimiento,
+               p.sexo,
                p.telefono
-        FROM paciente p
-        JOIN asignacion_terapeuta_paciente a ON p.id_paciente = a.id_paciente
+        FROM public.paciente p
+        JOIN public.asignacion_terapeuta_paciente a ON p.id_paciente = a.id_paciente
         WHERE a.id_terapeuta = p_id_terapeuta
+          AND a.id_estado_asignacion = 1
+          AND p.id_estado_paciente = 1
         ORDER BY p.nombre ASC;
+EXCEPTION
+    WHEN OTHERS THEN
+        OPEN p_cursor FOR
+            SELECT NULL::integer, NULL::varchar, NULL::varchar, NULL::varchar, NULL::date, NULL::varchar, NULL::varchar
+            WHERE FALSE;
 END;
 $$;
 
 
-ALTER PROCEDURE public.sp_consultar_mis_pacientes(IN p_id_terapeuta integer, INOUT p_cursor refcursor) OWNER TO usuario;
-
 --
--- Name: sp_consultar_objetivos_de_plan(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_consultar_objetivos_de_plan(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_consultar_objetivos_de_plan(IN p_id_plan integer, INOUT p_cursor refcursor, OUT p_mensaje character varying)
@@ -901,10 +856,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_consultar_objetivos_de_plan(IN p_id_plan integer, INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_consultar_paciente_usuario(integer); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_consultar_paciente_usuario(integer); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_consultar_paciente_usuario(IN p_id_usuario integer, OUT p_id_paciente integer)
@@ -912,16 +865,17 @@ CREATE PROCEDURE public.sp_consultar_paciente_usuario(IN p_id_usuario integer, O
     AS $$
 BEGIN
     SELECT id_paciente INTO p_id_paciente
-    FROM paciente
+    FROM public.paciente
     WHERE id_usuario = p_id_usuario;
+EXCEPTION
+    WHEN OTHERS THEN
+        p_id_paciente := NULL;
 END;
 $$;
 
 
-ALTER PROCEDURE public.sp_consultar_paciente_usuario(IN p_id_usuario integer, OUT p_id_paciente integer) OWNER TO usuario;
-
 --
--- Name: sp_consultar_pacientes(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_consultar_pacientes(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_consultar_pacientes(IN p_id_estado integer, INOUT p_cursor refcursor, OUT p_mensaje character varying)
@@ -941,10 +895,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_consultar_pacientes(IN p_id_estado integer, INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_consultar_planes_terapeuticos(integer, integer, refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_consultar_planes_terapeuticos(integer, integer, refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_consultar_planes_terapeuticos(IN p_id_terapeuta integer, IN p_id_paciente integer, INOUT p_cursor refcursor, OUT p_mensaje character varying)
@@ -984,10 +936,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_consultar_planes_terapeuticos(IN p_id_terapeuta integer, IN p_id_paciente integer, INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_consultar_progreso_clinico(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_consultar_progreso_clinico(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_consultar_progreso_clinico(IN p_id_terapeuta integer, INOUT p_cursor refcursor, OUT p_mensaje character varying)
@@ -1003,14 +953,11 @@ BEGIN
             ORDER BY paciente ASC, objetivo_terapeutico ASC;
     ELSE
         OPEN p_cursor FOR
-            SELECT DISTINCT v.paciente, v.objetivo_terapeutico, v.estado_objetivo,
+            SELECT v.paciente, v.objetivo_terapeutico, v.estado_objetivo,
                    COALESCE(v.avance_actual, 0.00) AS avance_actual,
                    v.ultima_actualizacion, COALESCE(v.comentario, 'Sin comentarios') AS comentario
             FROM public.vw_progreso_clinico v
-            JOIN public.objetivo o ON o.nombre = v.objetivo_terapeutico
-            JOIN public.plan_terapeutico pt ON o.id_plan = pt.id_plan
-            JOIN public.asignacion_terapeuta_paciente a ON pt.id_asignacion = a.id_asignacion
-            WHERE a.id_terapeuta = p_id_terapeuta
+            WHERE v.id_terapeuta = p_id_terapeuta
             ORDER BY v.paciente ASC, v.objetivo_terapeutico ASC;
     END IF;
 
@@ -1022,10 +969,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_consultar_progreso_clinico(IN p_id_terapeuta integer, INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_consultar_resultados_instrumentos(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_consultar_resultados_instrumentos(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_consultar_resultados_instrumentos(IN p_id_terapeuta integer, INOUT p_cursor refcursor, OUT p_mensaje character varying)
@@ -1055,10 +1000,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_consultar_resultados_instrumentos(IN p_id_terapeuta integer, INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_consultar_sesiones_paciente(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_consultar_sesiones_paciente(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_consultar_sesiones_paciente(IN p_id_paciente integer, INOUT p_cursor refcursor, OUT p_mensaje character varying)
@@ -1083,10 +1026,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_consultar_sesiones_paciente(IN p_id_paciente integer, INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_consultar_terapeuta_usuario(integer); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_consultar_terapeuta_usuario(integer); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_consultar_terapeuta_usuario(IN p_id_usuario integer, OUT p_id_terapeuta integer)
@@ -1094,16 +1035,17 @@ CREATE PROCEDURE public.sp_consultar_terapeuta_usuario(IN p_id_usuario integer, 
     AS $$
 BEGIN
     SELECT id_terapeuta INTO p_id_terapeuta
-    FROM terapeuta
+    FROM public.terapeuta
     WHERE id_usuario = p_id_usuario;
+EXCEPTION
+    WHEN OTHERS THEN
+        p_id_terapeuta := NULL;
 END;
 $$;
 
 
-ALTER PROCEDURE public.sp_consultar_terapeuta_usuario(IN p_id_usuario integer, OUT p_id_terapeuta integer) OWNER TO usuario;
-
 --
--- Name: sp_consultar_terapeutas(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_consultar_terapeutas(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_consultar_terapeutas(IN p_id_estado integer, INOUT p_cursor refcursor, OUT p_mensaje character varying)
@@ -1124,10 +1066,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_consultar_terapeutas(IN p_id_estado integer, INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_consultar_usuario_login(character varying); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_consultar_usuario_login(character varying); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_consultar_usuario_login(IN p_correo character varying, OUT p_id_usuario integer, OUT p_id_rol integer, OUT p_password character varying, OUT p_mensaje character varying)
@@ -1152,10 +1092,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_consultar_usuario_login(IN p_correo character varying, OUT p_id_usuario integer, OUT p_id_rol integer, OUT p_password character varying, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_crear_objetivo(integer, character varying, text, date, date); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_crear_objetivo(integer, character varying, text, date, date); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_crear_objetivo(IN p_id_plan integer, IN p_nombre character varying, IN p_descripcion text, IN p_fecha_inicio date, IN p_fecha_meta date, OUT p_id_objetivo integer, OUT p_mensaje character varying)
@@ -1180,10 +1118,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_crear_objetivo(IN p_id_plan integer, IN p_nombre character varying, IN p_descripcion text, IN p_fecha_inicio date, IN p_fecha_meta date, OUT p_id_objetivo integer, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_crear_plan_terapeutico(integer, date, text); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_crear_plan_terapeutico(integer, date, text); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_crear_plan_terapeutico(IN p_id_asignacion integer, IN p_fecha_inicio date, IN p_descripcion text, OUT p_id_plan integer, OUT p_mensaje character varying)
@@ -1203,10 +1139,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_crear_plan_terapeutico(IN p_id_asignacion integer, IN p_fecha_inicio date, IN p_descripcion text, OUT p_id_plan integer, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_dar_baja_paciente(integer); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_dar_baja_paciente(integer); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_dar_baja_paciente(IN p_id_paciente integer, OUT p_mensaje character varying)
@@ -1228,10 +1162,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_dar_baja_paciente(IN p_id_paciente integer, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_dar_baja_terapeuta(integer); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_dar_baja_terapeuta(integer); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_dar_baja_terapeuta(IN p_id_terapeuta integer, OUT p_mensaje character varying)
@@ -1254,10 +1186,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_dar_baja_terapeuta(IN p_id_terapeuta integer, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_dashboard_metricas(integer); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_dashboard_metricas(integer); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_dashboard_metricas(IN p_id_estado integer, OUT p_total_pacientes integer, OUT p_total_terapeutas integer, OUT p_sesiones_hoy integer, OUT p_mensaje character varying)
@@ -1277,10 +1207,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_dashboard_metricas(IN p_id_estado integer, OUT p_total_pacientes integer, OUT p_total_terapeutas integer, OUT p_sesiones_hoy integer, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_establecer_contexto_auditoria(integer, character varying); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_establecer_contexto_auditoria(integer, character varying); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_establecer_contexto_auditoria(IN p_id_usuario integer, IN p_ip character varying, OUT p_mensaje character varying)
@@ -1297,10 +1225,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_establecer_contexto_auditoria(IN p_id_usuario integer, IN p_ip character varying, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_etl_extraer_pacientes_anonimizados(refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_etl_extraer_pacientes_anonimizados(refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_etl_extraer_pacientes_anonimizados(INOUT p_cursor refcursor, OUT p_mensaje character varying)
@@ -1391,10 +1317,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_etl_extraer_pacientes_anonimizados(INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_listar_aplicaciones_seed_mongo(refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_listar_aplicaciones_seed_mongo(refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_listar_aplicaciones_seed_mongo(INOUT p_cursor refcursor, OUT p_mensaje character varying)
@@ -1422,10 +1346,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_listar_aplicaciones_seed_mongo(INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_listar_instrumentos_activos(refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_listar_instrumentos_activos(refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_listar_instrumentos_activos(INOUT p_cursor refcursor, OUT p_mensaje character varying)
@@ -1446,10 +1368,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_listar_instrumentos_activos(INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_listar_pacientes_sin_asignar(refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_listar_pacientes_sin_asignar(refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_listar_pacientes_sin_asignar(INOUT p_cursor refcursor, OUT p_mensaje character varying)
@@ -1473,10 +1393,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_listar_pacientes_sin_asignar(INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_listar_referencias_bitacora(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_listar_referencias_bitacora(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_listar_referencias_bitacora(IN p_id_paciente integer, INOUT p_cursor refcursor, OUT p_mensaje character varying)
@@ -1497,10 +1415,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_listar_referencias_bitacora(IN p_id_paciente integer, INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_listar_referencias_resumen(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_listar_referencias_resumen(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_listar_referencias_resumen(IN p_id_terapeuta integer, INOUT p_cursor refcursor, OUT p_mensaje character varying)
@@ -1531,10 +1447,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_listar_referencias_resumen(IN p_id_terapeuta integer, INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_listar_resultados_de_aplicacion(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_listar_resultados_de_aplicacion(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_listar_resultados_de_aplicacion(IN p_id_aplicacion integer, INOUT p_cursor refcursor, OUT p_mensaje character varying)
@@ -1559,10 +1473,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_listar_resultados_de_aplicacion(IN p_id_aplicacion integer, INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_listar_sesiones_completadas_seed_mongo(refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_listar_sesiones_completadas_seed_mongo(refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_listar_sesiones_completadas_seed_mongo(INOUT p_cursor refcursor, OUT p_mensaje character varying)
@@ -1596,10 +1508,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_listar_sesiones_completadas_seed_mongo(INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_listar_usuarios_para_migracion(refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_listar_usuarios_para_migracion(refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_listar_usuarios_para_migracion(INOUT p_cursor refcursor, OUT p_mensaje character varying)
@@ -1619,10 +1529,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_listar_usuarios_para_migracion(INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_obtener_aplicacion_detalle(integer, integer, integer, refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_obtener_aplicacion_detalle(integer, integer, integer, refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_obtener_aplicacion_detalle(IN p_id_aplicacion integer, IN p_id_terapeuta integer, IN p_id_paciente integer, INOUT p_cursor refcursor, OUT p_autorizado boolean, OUT p_mensaje character varying)
@@ -1673,10 +1581,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_obtener_aplicacion_detalle(IN p_id_aplicacion integer, IN p_id_terapeuta integer, IN p_id_paciente integer, INOUT p_cursor refcursor, OUT p_autorizado boolean, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_obtener_detalle_sesion(integer, integer, refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_obtener_detalle_sesion(integer, integer, refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_obtener_detalle_sesion(IN p_id_sesion integer, IN p_id_terapeuta integer, INOUT p_cursor refcursor, OUT p_autorizado boolean, OUT p_mensaje character varying)
@@ -1730,25 +1636,27 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_obtener_detalle_sesion(IN p_id_sesion integer, IN p_id_terapeuta integer, INOUT p_cursor refcursor, OUT p_autorizado boolean, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_obtener_modalidades(refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_obtener_modalidades(refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_obtener_modalidades(INOUT p_cursor refcursor)
     LANGUAGE plpgsql
     AS $$
 BEGIN
-    OPEN p_cursor FOR SELECT id_modalidad, nombre FROM modalidad_sesion;
+    OPEN p_cursor FOR
+        SELECT id_modalidad, nombre
+        FROM public.modalidad_sesion
+        ORDER BY id_modalidad ASC;
+EXCEPTION
+    WHEN OTHERS THEN
+        OPEN p_cursor FOR SELECT NULL::integer, NULL::varchar WHERE FALSE;
 END;
 $$;
 
 
-ALTER PROCEDURE public.sp_obtener_modalidades(INOUT p_cursor refcursor) OWNER TO usuario;
-
 --
--- Name: sp_obtener_paciente_por_id(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_obtener_paciente_por_id(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_obtener_paciente_por_id(IN p_id_paciente integer, INOUT p_cursor refcursor, OUT p_mensaje character varying)
@@ -1768,10 +1676,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_obtener_paciente_por_id(IN p_id_paciente integer, INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_obtener_plan_detalle(integer, integer, integer, refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_obtener_plan_detalle(integer, integer, integer, refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_obtener_plan_detalle(IN p_id_plan integer, IN p_id_terapeuta integer, IN p_id_paciente integer, INOUT p_cursor refcursor, OUT p_autorizado boolean, OUT p_mensaje character varying)
@@ -1822,10 +1728,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_obtener_plan_detalle(IN p_id_plan integer, IN p_id_terapeuta integer, IN p_id_paciente integer, INOUT p_cursor refcursor, OUT p_autorizado boolean, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_obtener_terapeuta_por_id(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_obtener_terapeuta_por_id(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_obtener_terapeuta_por_id(IN p_id_terapeuta integer, INOUT p_cursor refcursor, OUT p_mensaje character varying)
@@ -1845,10 +1749,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_obtener_terapeuta_por_id(IN p_id_terapeuta integer, INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_obtener_usuario_login(character varying); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_obtener_usuario_login(character varying); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_obtener_usuario_login(IN p_correo character varying, OUT p_id_usuario integer, OUT p_id_rol integer, OUT p_hash character varying, OUT p_id_estado integer, OUT p_mensaje character varying)
@@ -1872,10 +1774,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_obtener_usuario_login(IN p_correo character varying, OUT p_id_usuario integer, OUT p_id_rol integer, OUT p_hash character varying, OUT p_id_estado integer, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_registrar_acceso_usuario(integer); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_registrar_acceso_usuario(integer); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_registrar_acceso_usuario(IN p_id_usuario integer, OUT p_mensaje character varying)
@@ -1894,10 +1794,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_registrar_acceso_usuario(IN p_id_usuario integer, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_registrar_avance_objetivo(integer, numeric, text, integer); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_registrar_avance_objetivo(integer, numeric, text, integer); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_registrar_avance_objetivo(IN p_id_objetivo integer, IN p_porcentaje numeric, IN p_comentario text, IN p_registrado_por integer, OUT p_mensaje character varying)
@@ -1919,10 +1817,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_registrar_avance_objetivo(IN p_id_objetivo integer, IN p_porcentaje numeric, IN p_comentario text, IN p_registrado_por integer, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_registrar_paciente(character varying, character varying, character varying, character varying, character varying, date, character varying, character varying); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_registrar_paciente(character varying, character varying, character varying, character varying, character varying, date, character varying, character varying); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_registrar_paciente(IN p_correo character varying, IN p_password_hash character varying, IN p_nombre character varying, IN p_ap_pat character varying, IN p_ap_mat character varying, IN p_fecha_nac date, IN p_sexo character varying, IN p_telefono character varying, OUT p_id_nuevo integer, OUT p_mensaje character varying)
@@ -1971,10 +1867,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_registrar_paciente(IN p_correo character varying, IN p_password_hash character varying, IN p_nombre character varying, IN p_ap_pat character varying, IN p_ap_mat character varying, IN p_fecha_nac date, IN p_sexo character varying, IN p_telefono character varying, OUT p_id_nuevo integer, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_registrar_referencia_bitacora(integer, character varying); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_registrar_referencia_bitacora(integer, character varying); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_registrar_referencia_bitacora(IN p_id_paciente integer, IN p_id_documento_mongo character varying, OUT p_id_referencia integer, OUT p_mensaje character varying)
@@ -2004,10 +1898,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_registrar_referencia_bitacora(IN p_id_paciente integer, IN p_id_documento_mongo character varying, OUT p_id_referencia integer, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_registrar_referencia_resumen(integer, character varying); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_registrar_referencia_resumen(integer, character varying); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_registrar_referencia_resumen(IN p_id_sesion integer, IN p_id_documento_mongo character varying, OUT p_id_referencia integer, OUT p_mensaje character varying)
@@ -2042,10 +1934,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_registrar_referencia_resumen(IN p_id_sesion integer, IN p_id_documento_mongo character varying, OUT p_id_referencia integer, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_registrar_resultado_dimension(integer, integer, numeric); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_registrar_resultado_dimension(integer, integer, numeric); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_registrar_resultado_dimension(IN p_id_aplicacion integer, IN p_id_dimension integer, IN p_puntuacion numeric, OUT p_id_resultado integer, OUT p_mensaje character varying)
@@ -2065,10 +1955,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_registrar_resultado_dimension(IN p_id_aplicacion integer, IN p_id_dimension integer, IN p_puntuacion numeric, OUT p_id_resultado integer, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_registrar_terapeuta(character varying, character varying, character varying, character varying, character varying, character varying); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_registrar_terapeuta(character varying, character varying, character varying, character varying, character varying, character varying); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_registrar_terapeuta(IN p_correo character varying, IN p_password_hash character varying, IN p_nombre character varying, IN p_ap_pat character varying, IN p_ap_mat character varying, IN p_cedula character varying, OUT p_id_nuevo integer, OUT p_mensaje character varying)
@@ -2112,10 +2000,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_registrar_terapeuta(IN p_correo character varying, IN p_password_hash character varying, IN p_nombre character varying, IN p_ap_pat character varying, IN p_ap_mat character varying, IN p_cedula character varying, OUT p_id_nuevo integer, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_reporte_avance_planes(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_reporte_avance_planes(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_reporte_avance_planes(IN p_id_terapeuta integer, INOUT p_cursor refcursor, OUT p_mensaje character varying)
@@ -2183,10 +2069,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_reporte_avance_planes(IN p_id_terapeuta integer, INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_reporte_evolucion_longitudinal(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_reporte_evolucion_longitudinal(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_reporte_evolucion_longitudinal(IN p_id_terapeuta integer, INOUT p_cursor refcursor, OUT p_mensaje character varying)
@@ -2260,10 +2144,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_reporte_evolucion_longitudinal(IN p_id_terapeuta integer, INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_reporte_indicadores_anonimizados(refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_reporte_indicadores_anonimizados(refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_reporte_indicadores_anonimizados(INOUT p_cursor refcursor, OUT p_mensaje character varying)
@@ -2336,10 +2218,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_reporte_indicadores_anonimizados(INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_reporte_ranking_terapeutas(refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_reporte_ranking_terapeutas(refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_reporte_ranking_terapeutas(INOUT p_cursor refcursor, OUT p_mensaje character varying)
@@ -2402,10 +2282,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_reporte_ranking_terapeutas(INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_reprogramar_sesion(integer, date, time without time zone, time without time zone); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_reprogramar_sesion(integer, date, time without time zone, time without time zone); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_reprogramar_sesion(IN p_id_sesion integer, IN p_nueva_fecha date, IN p_nueva_hora_inicio time without time zone, IN p_nueva_hora_fin time without time zone, OUT p_mensaje character varying)
@@ -2426,10 +2304,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_reprogramar_sesion(IN p_id_sesion integer, IN p_nueva_fecha date, IN p_nueva_hora_inicio time without time zone, IN p_nueva_hora_fin time without time zone, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_seguimiento_instrumentos_paciente(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_seguimiento_instrumentos_paciente(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_seguimiento_instrumentos_paciente(IN p_id_paciente integer, INOUT p_cursor refcursor, OUT p_mensaje character varying)
@@ -2458,10 +2334,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_seguimiento_instrumentos_paciente(IN p_id_paciente integer, INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_seguimiento_objetivos_paciente(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_seguimiento_objetivos_paciente(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_seguimiento_objetivos_paciente(IN p_id_paciente integer, INOUT p_cursor refcursor, OUT p_mensaje character varying)
@@ -2497,10 +2371,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_seguimiento_objetivos_paciente(IN p_id_paciente integer, INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_tablero_alertas_por_tipo(refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_tablero_alertas_por_tipo(refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_tablero_alertas_por_tipo(INOUT p_cursor refcursor, OUT p_mensaje character varying)
@@ -2525,10 +2397,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_tablero_alertas_por_tipo(INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_tablero_sesiones_por_estado(refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_tablero_sesiones_por_estado(refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_tablero_sesiones_por_estado(INOUT p_cursor refcursor, OUT p_mensaje character varying)
@@ -2550,10 +2420,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_tablero_sesiones_por_estado(INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_tablero_tendencia_mensual_sesiones(refcursor); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_tablero_tendencia_mensual_sesiones(refcursor); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_tablero_tendencia_mensual_sesiones(INOUT p_cursor refcursor, OUT p_mensaje character varying)
@@ -2578,10 +2446,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_tablero_tendencia_mensual_sesiones(INOUT p_cursor refcursor, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_validar_propiedad_asignacion(integer, integer); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_validar_propiedad_asignacion(integer, integer); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_validar_propiedad_asignacion(IN p_id_asignacion integer, IN p_id_terapeuta integer, OUT p_es_propietario boolean, OUT p_mensaje character varying)
@@ -2611,10 +2477,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_validar_propiedad_asignacion(IN p_id_asignacion integer, IN p_id_terapeuta integer, OUT p_es_propietario boolean, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_validar_propiedad_objetivo(integer, integer); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_validar_propiedad_objetivo(integer, integer); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_validar_propiedad_objetivo(IN p_id_objetivo integer, IN p_id_terapeuta integer, OUT p_autorizado boolean, OUT p_id_plan integer, OUT p_mensaje character varying)
@@ -2645,10 +2509,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_validar_propiedad_objetivo(IN p_id_objetivo integer, IN p_id_terapeuta integer, OUT p_autorizado boolean, OUT p_id_plan integer, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_validar_propiedad_paciente(integer, integer); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_validar_propiedad_paciente(integer, integer); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_validar_propiedad_paciente(IN p_id_paciente integer, IN p_id_terapeuta integer, OUT p_autorizado boolean, OUT p_nombre_paciente character varying, OUT p_mensaje character varying)
@@ -2682,10 +2544,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_validar_propiedad_paciente(IN p_id_paciente integer, IN p_id_terapeuta integer, OUT p_autorizado boolean, OUT p_nombre_paciente character varying, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_validar_propiedad_sesion(integer, integer); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_validar_propiedad_sesion(integer, integer); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_validar_propiedad_sesion(IN p_id_sesion integer, IN p_id_terapeuta integer, OUT p_tiene_acceso boolean, OUT p_mensaje character varying)
@@ -2715,10 +2575,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_validar_propiedad_sesion(IN p_id_sesion integer, IN p_id_terapeuta integer, OUT p_tiene_acceso boolean, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_verificar_conexion(); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_verificar_conexion(); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_verificar_conexion(OUT p_ok boolean, OUT p_mensaje character varying)
@@ -2735,10 +2593,8 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_verificar_conexion(OUT p_ok boolean, OUT p_mensaje character varying) OWNER TO usuario;
-
 --
--- Name: sp_vincular_documento_aplicacion(integer, character varying); Type: PROCEDURE; Schema: public; Owner: usuario
+-- Name: sp_vincular_documento_aplicacion(integer, character varying); Type: PROCEDURE; Schema: public; Owner: -
 --
 
 CREATE PROCEDURE public.sp_vincular_documento_aplicacion(IN p_id_aplicacion integer, IN p_id_documento_mongo character varying, OUT p_mensaje character varying)
@@ -2767,14 +2623,12 @@ END;
 $$;
 
 
-ALTER PROCEDURE public.sp_vincular_documento_aplicacion(IN p_id_aplicacion integer, IN p_id_documento_mongo character varying, OUT p_mensaje character varying) OWNER TO usuario;
-
 SET default_tablespace = '';
 
 SET default_table_access_method = heap;
 
 --
--- Name: alerta; Type: TABLE; Schema: public; Owner: usuario
+-- Name: alerta; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.alerta (
@@ -2788,10 +2642,8 @@ CREATE TABLE public.alerta (
 );
 
 
-ALTER TABLE public.alerta OWNER TO usuario;
-
 --
--- Name: alerta_id_alerta_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+-- Name: alerta_id_alerta_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.alerta_id_alerta_seq
@@ -2803,17 +2655,15 @@ CREATE SEQUENCE public.alerta_id_alerta_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.alerta_id_alerta_seq OWNER TO usuario;
-
 --
--- Name: alerta_id_alerta_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+-- Name: alerta_id_alerta_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.alerta_id_alerta_seq OWNED BY public.alerta.id_alerta;
 
 
 --
--- Name: aplicacion_instrumento; Type: TABLE; Schema: public; Owner: usuario
+-- Name: aplicacion_instrumento; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.aplicacion_instrumento (
@@ -2828,10 +2678,8 @@ CREATE TABLE public.aplicacion_instrumento (
 );
 
 
-ALTER TABLE public.aplicacion_instrumento OWNER TO usuario;
-
 --
--- Name: aplicacion_instrumento_id_aplicacion_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+-- Name: aplicacion_instrumento_id_aplicacion_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.aplicacion_instrumento_id_aplicacion_seq
@@ -2843,17 +2691,15 @@ CREATE SEQUENCE public.aplicacion_instrumento_id_aplicacion_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.aplicacion_instrumento_id_aplicacion_seq OWNER TO usuario;
-
 --
--- Name: aplicacion_instrumento_id_aplicacion_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+-- Name: aplicacion_instrumento_id_aplicacion_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.aplicacion_instrumento_id_aplicacion_seq OWNED BY public.aplicacion_instrumento.id_aplicacion;
 
 
 --
--- Name: asignacion_terapeuta_paciente; Type: TABLE; Schema: public; Owner: usuario
+-- Name: asignacion_terapeuta_paciente; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.asignacion_terapeuta_paciente (
@@ -2867,10 +2713,8 @@ CREATE TABLE public.asignacion_terapeuta_paciente (
 );
 
 
-ALTER TABLE public.asignacion_terapeuta_paciente OWNER TO usuario;
-
 --
--- Name: asignacion_terapeuta_paciente_id_asignacion_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+-- Name: asignacion_terapeuta_paciente_id_asignacion_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.asignacion_terapeuta_paciente_id_asignacion_seq
@@ -2882,17 +2726,15 @@ CREATE SEQUENCE public.asignacion_terapeuta_paciente_id_asignacion_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.asignacion_terapeuta_paciente_id_asignacion_seq OWNER TO usuario;
-
 --
--- Name: asignacion_terapeuta_paciente_id_asignacion_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+-- Name: asignacion_terapeuta_paciente_id_asignacion_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.asignacion_terapeuta_paciente_id_asignacion_seq OWNED BY public.asignacion_terapeuta_paciente.id_asignacion;
 
 
 --
--- Name: auditoria; Type: TABLE; Schema: public; Owner: usuario
+-- Name: auditoria; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.auditoria (
@@ -2908,10 +2750,8 @@ CREATE TABLE public.auditoria (
 );
 
 
-ALTER TABLE public.auditoria OWNER TO usuario;
-
 --
--- Name: auditoria_id_auditoria_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+-- Name: auditoria_id_auditoria_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.auditoria_id_auditoria_seq
@@ -2923,17 +2763,15 @@ CREATE SEQUENCE public.auditoria_id_auditoria_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.auditoria_id_auditoria_seq OWNER TO usuario;
-
 --
--- Name: auditoria_id_auditoria_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+-- Name: auditoria_id_auditoria_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.auditoria_id_auditoria_seq OWNED BY public.auditoria.id_auditoria;
 
 
 --
--- Name: dimension_instrumento; Type: TABLE; Schema: public; Owner: usuario
+-- Name: dimension_instrumento; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.dimension_instrumento (
@@ -2943,10 +2781,8 @@ CREATE TABLE public.dimension_instrumento (
 );
 
 
-ALTER TABLE public.dimension_instrumento OWNER TO usuario;
-
 --
--- Name: dimension_instrumento_id_dimension_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+-- Name: dimension_instrumento_id_dimension_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.dimension_instrumento_id_dimension_seq
@@ -2958,17 +2794,15 @@ CREATE SEQUENCE public.dimension_instrumento_id_dimension_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.dimension_instrumento_id_dimension_seq OWNER TO usuario;
-
 --
--- Name: dimension_instrumento_id_dimension_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+-- Name: dimension_instrumento_id_dimension_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.dimension_instrumento_id_dimension_seq OWNED BY public.dimension_instrumento.id_dimension;
 
 
 --
--- Name: especialidad; Type: TABLE; Schema: public; Owner: usuario
+-- Name: especialidad; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.especialidad (
@@ -2977,10 +2811,8 @@ CREATE TABLE public.especialidad (
 );
 
 
-ALTER TABLE public.especialidad OWNER TO usuario;
-
 --
--- Name: especialidad_id_especialidad_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+-- Name: especialidad_id_especialidad_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.especialidad_id_especialidad_seq
@@ -2992,17 +2824,15 @@ CREATE SEQUENCE public.especialidad_id_especialidad_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.especialidad_id_especialidad_seq OWNER TO usuario;
-
 --
--- Name: especialidad_id_especialidad_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+-- Name: especialidad_id_especialidad_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.especialidad_id_especialidad_seq OWNED BY public.especialidad.id_especialidad;
 
 
 --
--- Name: estado_asignacion; Type: TABLE; Schema: public; Owner: usuario
+-- Name: estado_asignacion; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.estado_asignacion (
@@ -3011,10 +2841,8 @@ CREATE TABLE public.estado_asignacion (
 );
 
 
-ALTER TABLE public.estado_asignacion OWNER TO usuario;
-
 --
--- Name: estado_asignacion_id_estado_asignacion_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+-- Name: estado_asignacion_id_estado_asignacion_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.estado_asignacion_id_estado_asignacion_seq
@@ -3026,17 +2854,15 @@ CREATE SEQUENCE public.estado_asignacion_id_estado_asignacion_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.estado_asignacion_id_estado_asignacion_seq OWNER TO usuario;
-
 --
--- Name: estado_asignacion_id_estado_asignacion_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+-- Name: estado_asignacion_id_estado_asignacion_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.estado_asignacion_id_estado_asignacion_seq OWNED BY public.estado_asignacion.id_estado_asignacion;
 
 
 --
--- Name: estado_objetivo; Type: TABLE; Schema: public; Owner: usuario
+-- Name: estado_objetivo; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.estado_objetivo (
@@ -3045,10 +2871,8 @@ CREATE TABLE public.estado_objetivo (
 );
 
 
-ALTER TABLE public.estado_objetivo OWNER TO usuario;
-
 --
--- Name: estado_objetivo_id_estado_objetivo_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+-- Name: estado_objetivo_id_estado_objetivo_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.estado_objetivo_id_estado_objetivo_seq
@@ -3060,17 +2884,15 @@ CREATE SEQUENCE public.estado_objetivo_id_estado_objetivo_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.estado_objetivo_id_estado_objetivo_seq OWNER TO usuario;
-
 --
--- Name: estado_objetivo_id_estado_objetivo_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+-- Name: estado_objetivo_id_estado_objetivo_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.estado_objetivo_id_estado_objetivo_seq OWNED BY public.estado_objetivo.id_estado_objetivo;
 
 
 --
--- Name: estado_paciente; Type: TABLE; Schema: public; Owner: usuario
+-- Name: estado_paciente; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.estado_paciente (
@@ -3079,10 +2901,8 @@ CREATE TABLE public.estado_paciente (
 );
 
 
-ALTER TABLE public.estado_paciente OWNER TO usuario;
-
 --
--- Name: estado_paciente_id_estado_paciente_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+-- Name: estado_paciente_id_estado_paciente_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.estado_paciente_id_estado_paciente_seq
@@ -3094,17 +2914,15 @@ CREATE SEQUENCE public.estado_paciente_id_estado_paciente_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.estado_paciente_id_estado_paciente_seq OWNER TO usuario;
-
 --
--- Name: estado_paciente_id_estado_paciente_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+-- Name: estado_paciente_id_estado_paciente_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.estado_paciente_id_estado_paciente_seq OWNED BY public.estado_paciente.id_estado_paciente;
 
 
 --
--- Name: estado_plan; Type: TABLE; Schema: public; Owner: usuario
+-- Name: estado_plan; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.estado_plan (
@@ -3113,10 +2931,8 @@ CREATE TABLE public.estado_plan (
 );
 
 
-ALTER TABLE public.estado_plan OWNER TO usuario;
-
 --
--- Name: estado_plan_id_estado_plan_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+-- Name: estado_plan_id_estado_plan_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.estado_plan_id_estado_plan_seq
@@ -3128,17 +2944,15 @@ CREATE SEQUENCE public.estado_plan_id_estado_plan_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.estado_plan_id_estado_plan_seq OWNER TO usuario;
-
 --
--- Name: estado_plan_id_estado_plan_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+-- Name: estado_plan_id_estado_plan_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.estado_plan_id_estado_plan_seq OWNED BY public.estado_plan.id_estado_plan;
 
 
 --
--- Name: estado_sesion; Type: TABLE; Schema: public; Owner: usuario
+-- Name: estado_sesion; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.estado_sesion (
@@ -3147,10 +2961,8 @@ CREATE TABLE public.estado_sesion (
 );
 
 
-ALTER TABLE public.estado_sesion OWNER TO usuario;
-
 --
--- Name: estado_sesion_id_estado_sesion_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+-- Name: estado_sesion_id_estado_sesion_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.estado_sesion_id_estado_sesion_seq
@@ -3162,17 +2974,15 @@ CREATE SEQUENCE public.estado_sesion_id_estado_sesion_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.estado_sesion_id_estado_sesion_seq OWNER TO usuario;
-
 --
--- Name: estado_sesion_id_estado_sesion_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+-- Name: estado_sesion_id_estado_sesion_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.estado_sesion_id_estado_sesion_seq OWNED BY public.estado_sesion.id_estado_sesion;
 
 
 --
--- Name: estado_terapeuta; Type: TABLE; Schema: public; Owner: usuario
+-- Name: estado_terapeuta; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.estado_terapeuta (
@@ -3181,10 +2991,8 @@ CREATE TABLE public.estado_terapeuta (
 );
 
 
-ALTER TABLE public.estado_terapeuta OWNER TO usuario;
-
 --
--- Name: estado_terapeuta_id_estado_terapeuta_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+-- Name: estado_terapeuta_id_estado_terapeuta_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.estado_terapeuta_id_estado_terapeuta_seq
@@ -3196,17 +3004,15 @@ CREATE SEQUENCE public.estado_terapeuta_id_estado_terapeuta_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.estado_terapeuta_id_estado_terapeuta_seq OWNER TO usuario;
-
 --
--- Name: estado_terapeuta_id_estado_terapeuta_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+-- Name: estado_terapeuta_id_estado_terapeuta_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.estado_terapeuta_id_estado_terapeuta_seq OWNED BY public.estado_terapeuta.id_estado_terapeuta;
 
 
 --
--- Name: estado_usuario; Type: TABLE; Schema: public; Owner: usuario
+-- Name: estado_usuario; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.estado_usuario (
@@ -3215,10 +3021,8 @@ CREATE TABLE public.estado_usuario (
 );
 
 
-ALTER TABLE public.estado_usuario OWNER TO usuario;
-
 --
--- Name: estado_usuario_id_estado_usuario_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+-- Name: estado_usuario_id_estado_usuario_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.estado_usuario_id_estado_usuario_seq
@@ -3230,17 +3034,15 @@ CREATE SEQUENCE public.estado_usuario_id_estado_usuario_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.estado_usuario_id_estado_usuario_seq OWNER TO usuario;
-
 --
--- Name: estado_usuario_id_estado_usuario_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+-- Name: estado_usuario_id_estado_usuario_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.estado_usuario_id_estado_usuario_seq OWNED BY public.estado_usuario.id_estado_usuario;
 
 
 --
--- Name: historial_objetivo; Type: TABLE; Schema: public; Owner: usuario
+-- Name: historial_objetivo; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.historial_objetivo (
@@ -3254,10 +3056,8 @@ CREATE TABLE public.historial_objetivo (
 );
 
 
-ALTER TABLE public.historial_objetivo OWNER TO usuario;
-
 --
--- Name: historial_objetivo_id_historial_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+-- Name: historial_objetivo_id_historial_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.historial_objetivo_id_historial_seq
@@ -3269,17 +3069,15 @@ CREATE SEQUENCE public.historial_objetivo_id_historial_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.historial_objetivo_id_historial_seq OWNER TO usuario;
-
 --
--- Name: historial_objetivo_id_historial_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+-- Name: historial_objetivo_id_historial_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.historial_objetivo_id_historial_seq OWNED BY public.historial_objetivo.id_historial;
 
 
 --
--- Name: instrumento; Type: TABLE; Schema: public; Owner: usuario
+-- Name: instrumento; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.instrumento (
@@ -3292,10 +3090,8 @@ CREATE TABLE public.instrumento (
 );
 
 
-ALTER TABLE public.instrumento OWNER TO usuario;
-
 --
--- Name: instrumento_id_instrumento_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+-- Name: instrumento_id_instrumento_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.instrumento_id_instrumento_seq
@@ -3307,17 +3103,15 @@ CREATE SEQUENCE public.instrumento_id_instrumento_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.instrumento_id_instrumento_seq OWNER TO usuario;
-
 --
--- Name: instrumento_id_instrumento_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+-- Name: instrumento_id_instrumento_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.instrumento_id_instrumento_seq OWNED BY public.instrumento.id_instrumento;
 
 
 --
--- Name: modalidad_sesion; Type: TABLE; Schema: public; Owner: usuario
+-- Name: modalidad_sesion; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.modalidad_sesion (
@@ -3326,10 +3120,8 @@ CREATE TABLE public.modalidad_sesion (
 );
 
 
-ALTER TABLE public.modalidad_sesion OWNER TO usuario;
-
 --
--- Name: modalidad_sesion_id_modalidad_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+-- Name: modalidad_sesion_id_modalidad_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.modalidad_sesion_id_modalidad_seq
@@ -3341,17 +3133,15 @@ CREATE SEQUENCE public.modalidad_sesion_id_modalidad_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.modalidad_sesion_id_modalidad_seq OWNER TO usuario;
-
 --
--- Name: modalidad_sesion_id_modalidad_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+-- Name: modalidad_sesion_id_modalidad_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.modalidad_sesion_id_modalidad_seq OWNED BY public.modalidad_sesion.id_modalidad;
 
 
 --
--- Name: objetivo; Type: TABLE; Schema: public; Owner: usuario
+-- Name: objetivo; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.objetivo (
@@ -3365,10 +3155,8 @@ CREATE TABLE public.objetivo (
 );
 
 
-ALTER TABLE public.objetivo OWNER TO usuario;
-
 --
--- Name: objetivo_id_objetivo_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+-- Name: objetivo_id_objetivo_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.objetivo_id_objetivo_seq
@@ -3380,17 +3168,15 @@ CREATE SEQUENCE public.objetivo_id_objetivo_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.objetivo_id_objetivo_seq OWNER TO usuario;
-
 --
--- Name: objetivo_id_objetivo_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+-- Name: objetivo_id_objetivo_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.objetivo_id_objetivo_seq OWNED BY public.objetivo.id_objetivo;
 
 
 --
--- Name: paciente; Type: TABLE; Schema: public; Owner: usuario
+-- Name: paciente; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.paciente (
@@ -3407,10 +3193,8 @@ CREATE TABLE public.paciente (
 );
 
 
-ALTER TABLE public.paciente OWNER TO usuario;
-
 --
--- Name: paciente_id_paciente_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+-- Name: paciente_id_paciente_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.paciente_id_paciente_seq
@@ -3422,17 +3206,15 @@ CREATE SEQUENCE public.paciente_id_paciente_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.paciente_id_paciente_seq OWNER TO usuario;
-
 --
--- Name: paciente_id_paciente_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+-- Name: paciente_id_paciente_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.paciente_id_paciente_seq OWNED BY public.paciente.id_paciente;
 
 
 --
--- Name: permiso; Type: TABLE; Schema: public; Owner: usuario
+-- Name: permiso; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.permiso (
@@ -3442,10 +3224,8 @@ CREATE TABLE public.permiso (
 );
 
 
-ALTER TABLE public.permiso OWNER TO usuario;
-
 --
--- Name: permiso_id_permiso_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+-- Name: permiso_id_permiso_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.permiso_id_permiso_seq
@@ -3457,17 +3237,15 @@ CREATE SEQUENCE public.permiso_id_permiso_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.permiso_id_permiso_seq OWNER TO usuario;
-
 --
--- Name: permiso_id_permiso_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+-- Name: permiso_id_permiso_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.permiso_id_permiso_seq OWNED BY public.permiso.id_permiso;
 
 
 --
--- Name: plan_terapeutico; Type: TABLE; Schema: public; Owner: usuario
+-- Name: plan_terapeutico; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.plan_terapeutico (
@@ -3481,10 +3259,8 @@ CREATE TABLE public.plan_terapeutico (
 );
 
 
-ALTER TABLE public.plan_terapeutico OWNER TO usuario;
-
 --
--- Name: plan_terapeutico_id_plan_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+-- Name: plan_terapeutico_id_plan_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.plan_terapeutico_id_plan_seq
@@ -3496,17 +3272,15 @@ CREATE SEQUENCE public.plan_terapeutico_id_plan_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.plan_terapeutico_id_plan_seq OWNER TO usuario;
-
 --
--- Name: plan_terapeutico_id_plan_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+-- Name: plan_terapeutico_id_plan_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.plan_terapeutico_id_plan_seq OWNED BY public.plan_terapeutico.id_plan;
 
 
 --
--- Name: referencia_bitacora; Type: TABLE; Schema: public; Owner: usuario
+-- Name: referencia_bitacora; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.referencia_bitacora (
@@ -3517,10 +3291,8 @@ CREATE TABLE public.referencia_bitacora (
 );
 
 
-ALTER TABLE public.referencia_bitacora OWNER TO usuario;
-
 --
--- Name: referencia_bitacora_id_referencia_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+-- Name: referencia_bitacora_id_referencia_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.referencia_bitacora_id_referencia_seq
@@ -3532,17 +3304,15 @@ CREATE SEQUENCE public.referencia_bitacora_id_referencia_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.referencia_bitacora_id_referencia_seq OWNER TO usuario;
-
 --
--- Name: referencia_bitacora_id_referencia_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+-- Name: referencia_bitacora_id_referencia_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.referencia_bitacora_id_referencia_seq OWNED BY public.referencia_bitacora.id_referencia;
 
 
 --
--- Name: referencia_resumen; Type: TABLE; Schema: public; Owner: usuario
+-- Name: referencia_resumen; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.referencia_resumen (
@@ -3553,10 +3323,8 @@ CREATE TABLE public.referencia_resumen (
 );
 
 
-ALTER TABLE public.referencia_resumen OWNER TO usuario;
-
 --
--- Name: referencia_resumen_id_referencia_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+-- Name: referencia_resumen_id_referencia_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.referencia_resumen_id_referencia_seq
@@ -3568,17 +3336,15 @@ CREATE SEQUENCE public.referencia_resumen_id_referencia_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.referencia_resumen_id_referencia_seq OWNER TO usuario;
-
 --
--- Name: referencia_resumen_id_referencia_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+-- Name: referencia_resumen_id_referencia_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.referencia_resumen_id_referencia_seq OWNED BY public.referencia_resumen.id_referencia;
 
 
 --
--- Name: resultado_instrumento; Type: TABLE; Schema: public; Owner: usuario
+-- Name: resultado_instrumento; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.resultado_instrumento (
@@ -3590,10 +3356,8 @@ CREATE TABLE public.resultado_instrumento (
 );
 
 
-ALTER TABLE public.resultado_instrumento OWNER TO usuario;
-
 --
--- Name: resultado_instrumento_id_resultado_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+-- Name: resultado_instrumento_id_resultado_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.resultado_instrumento_id_resultado_seq
@@ -3605,17 +3369,15 @@ CREATE SEQUENCE public.resultado_instrumento_id_resultado_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.resultado_instrumento_id_resultado_seq OWNER TO usuario;
-
 --
--- Name: resultado_instrumento_id_resultado_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+-- Name: resultado_instrumento_id_resultado_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.resultado_instrumento_id_resultado_seq OWNED BY public.resultado_instrumento.id_resultado;
 
 
 --
--- Name: rol; Type: TABLE; Schema: public; Owner: usuario
+-- Name: rol; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.rol (
@@ -3625,10 +3387,8 @@ CREATE TABLE public.rol (
 );
 
 
-ALTER TABLE public.rol OWNER TO usuario;
-
 --
--- Name: rol_id_rol_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+-- Name: rol_id_rol_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.rol_id_rol_seq
@@ -3640,17 +3400,15 @@ CREATE SEQUENCE public.rol_id_rol_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.rol_id_rol_seq OWNER TO usuario;
-
 --
--- Name: rol_id_rol_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+-- Name: rol_id_rol_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.rol_id_rol_seq OWNED BY public.rol.id_rol;
 
 
 --
--- Name: rol_permiso; Type: TABLE; Schema: public; Owner: usuario
+-- Name: rol_permiso; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.rol_permiso (
@@ -3659,10 +3417,8 @@ CREATE TABLE public.rol_permiso (
 );
 
 
-ALTER TABLE public.rol_permiso OWNER TO usuario;
-
 --
--- Name: sesion; Type: TABLE; Schema: public; Owner: usuario
+-- Name: sesion; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.sesion (
@@ -3678,10 +3434,8 @@ CREATE TABLE public.sesion (
 );
 
 
-ALTER TABLE public.sesion OWNER TO usuario;
-
 --
--- Name: sesion_id_sesion_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+-- Name: sesion_id_sesion_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.sesion_id_sesion_seq
@@ -3693,17 +3447,15 @@ CREATE SEQUENCE public.sesion_id_sesion_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.sesion_id_sesion_seq OWNER TO usuario;
-
 --
--- Name: sesion_id_sesion_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+-- Name: sesion_id_sesion_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.sesion_id_sesion_seq OWNED BY public.sesion.id_sesion;
 
 
 --
--- Name: terapeuta; Type: TABLE; Schema: public; Owner: usuario
+-- Name: terapeuta; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.terapeuta (
@@ -3717,10 +3469,8 @@ CREATE TABLE public.terapeuta (
 );
 
 
-ALTER TABLE public.terapeuta OWNER TO usuario;
-
 --
--- Name: terapeuta_especialidad; Type: TABLE; Schema: public; Owner: usuario
+-- Name: terapeuta_especialidad; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.terapeuta_especialidad (
@@ -3729,10 +3479,8 @@ CREATE TABLE public.terapeuta_especialidad (
 );
 
 
-ALTER TABLE public.terapeuta_especialidad OWNER TO usuario;
-
 --
--- Name: terapeuta_id_terapeuta_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+-- Name: terapeuta_id_terapeuta_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.terapeuta_id_terapeuta_seq
@@ -3744,17 +3492,15 @@ CREATE SEQUENCE public.terapeuta_id_terapeuta_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.terapeuta_id_terapeuta_seq OWNER TO usuario;
-
 --
--- Name: terapeuta_id_terapeuta_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+-- Name: terapeuta_id_terapeuta_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.terapeuta_id_terapeuta_seq OWNED BY public.terapeuta.id_terapeuta;
 
 
 --
--- Name: tipo_alerta; Type: TABLE; Schema: public; Owner: usuario
+-- Name: tipo_alerta; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.tipo_alerta (
@@ -3764,10 +3510,8 @@ CREATE TABLE public.tipo_alerta (
 );
 
 
-ALTER TABLE public.tipo_alerta OWNER TO usuario;
-
 --
--- Name: tipo_alerta_id_tipo_alerta_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+-- Name: tipo_alerta_id_tipo_alerta_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.tipo_alerta_id_tipo_alerta_seq
@@ -3779,17 +3523,15 @@ CREATE SEQUENCE public.tipo_alerta_id_tipo_alerta_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.tipo_alerta_id_tipo_alerta_seq OWNER TO usuario;
-
 --
--- Name: tipo_alerta_id_tipo_alerta_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+-- Name: tipo_alerta_id_tipo_alerta_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.tipo_alerta_id_tipo_alerta_seq OWNED BY public.tipo_alerta.id_tipo_alerta;
 
 
 --
--- Name: usuario; Type: TABLE; Schema: public; Owner: usuario
+-- Name: usuario; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.usuario (
@@ -3803,10 +3545,8 @@ CREATE TABLE public.usuario (
 );
 
 
-ALTER TABLE public.usuario OWNER TO usuario;
-
 --
--- Name: usuario_id_usuario_seq; Type: SEQUENCE; Schema: public; Owner: usuario
+-- Name: usuario_id_usuario_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.usuario_id_usuario_seq
@@ -3818,17 +3558,15 @@ CREATE SEQUENCE public.usuario_id_usuario_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.usuario_id_usuario_seq OWNER TO usuario;
-
 --
--- Name: usuario_id_usuario_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: usuario
+-- Name: usuario_id_usuario_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.usuario_id_usuario_seq OWNED BY public.usuario.id_usuario;
 
 
 --
--- Name: vw_agenda_global; Type: VIEW; Schema: public; Owner: usuario
+-- Name: vw_agenda_global; Type: VIEW; Schema: public; Owner: -
 --
 
 CREATE VIEW public.vw_agenda_global AS
@@ -3848,10 +3586,8 @@ CREATE VIEW public.vw_agenda_global AS
      JOIN public.paciente p ON ((a.id_paciente = p.id_paciente)));
 
 
-ALTER VIEW public.vw_agenda_global OWNER TO usuario;
-
 --
--- Name: vw_alertas_activas; Type: VIEW; Schema: public; Owner: usuario
+-- Name: vw_alertas_activas; Type: VIEW; Schema: public; Owner: -
 --
 
 CREATE VIEW public.vw_alertas_activas AS
@@ -3869,10 +3605,8 @@ CREATE VIEW public.vw_alertas_activas AS
   ORDER BY a.fecha_generacion DESC;
 
 
-ALTER VIEW public.vw_alertas_activas OWNER TO usuario;
-
 --
--- Name: vw_asignaciones_vigentes; Type: VIEW; Schema: public; Owner: usuario
+-- Name: vw_asignaciones_vigentes; Type: VIEW; Schema: public; Owner: -
 --
 
 CREATE VIEW public.vw_asignaciones_vigentes AS
@@ -3887,10 +3621,8 @@ CREATE VIEW public.vw_asignaciones_vigentes AS
   ORDER BY atp.fecha_inicio DESC;
 
 
-ALTER VIEW public.vw_asignaciones_vigentes OWNER TO usuario;
-
 --
--- Name: vw_directorio_pacientes; Type: VIEW; Schema: public; Owner: usuario
+-- Name: vw_directorio_pacientes; Type: VIEW; Schema: public; Owner: -
 --
 
 CREATE VIEW public.vw_directorio_pacientes AS
@@ -3905,10 +3637,8 @@ CREATE VIEW public.vw_directorio_pacientes AS
      JOIN public.estado_paciente e ON ((p.id_estado_paciente = e.id_estado_paciente)));
 
 
-ALTER VIEW public.vw_directorio_pacientes OWNER TO usuario;
-
 --
--- Name: vw_directorio_terapeutas; Type: VIEW; Schema: public; Owner: usuario
+-- Name: vw_directorio_terapeutas; Type: VIEW; Schema: public; Owner: -
 --
 
 CREATE VIEW public.vw_directorio_terapeutas AS
@@ -3924,10 +3654,8 @@ CREATE VIEW public.vw_directorio_terapeutas AS
   GROUP BY t.id_terapeuta, t.nombre, t.apellido_paterno, t.cedula_profesional, et.nombre_estado;
 
 
-ALTER VIEW public.vw_directorio_terapeutas OWNER TO usuario;
-
 --
--- Name: vw_progreso_clinico; Type: VIEW; Schema: public; Owner: usuario
+-- Name: vw_progreso_clinico; Type: VIEW; Schema: public; Owner: -
 --
 
 CREATE VIEW public.vw_progreso_clinico AS
@@ -3936,21 +3664,26 @@ CREATE VIEW public.vw_progreso_clinico AS
     eo.nombre AS estado_objetivo,
     h.porcentaje_avance_registrado AS avance_actual,
     h.fecha_registro AS ultima_actualizacion,
-    h.comentario
+    h.comentario,
+    o.id_objetivo,
+    a.id_paciente,
+    a.id_terapeuta
    FROM (((((public.objetivo o
      JOIN public.estado_objetivo eo ON ((o.id_estado_objetivo = eo.id_estado_objetivo)))
      JOIN public.plan_terapeutico pt ON ((o.id_plan = pt.id_plan)))
      JOIN public.asignacion_terapeuta_paciente a ON ((pt.id_asignacion = a.id_asignacion)))
      JOIN public.paciente p ON ((a.id_paciente = p.id_paciente)))
-     LEFT JOIN public.historial_objetivo h ON (((h.id_objetivo = o.id_objetivo) AND (h.fecha_registro = ( SELECT max(historial_objetivo.fecha_registro) AS max
-           FROM public.historial_objetivo
-          WHERE (historial_objetivo.id_objetivo = o.id_objetivo))))));
+     LEFT JOIN LATERAL ( SELECT ho.porcentaje_avance_registrado,
+            ho.fecha_registro,
+            ho.comentario
+           FROM public.historial_objetivo ho
+          WHERE (ho.id_objetivo = o.id_objetivo)
+          ORDER BY ho.fecha_registro DESC, ho.id_historial DESC
+         LIMIT 1) h ON (true));
 
-
-ALTER VIEW public.vw_progreso_clinico OWNER TO usuario;
 
 --
--- Name: vw_reporte_auditoria; Type: VIEW; Schema: public; Owner: usuario
+-- Name: vw_reporte_auditoria; Type: VIEW; Schema: public; Owner: -
 --
 
 CREATE VIEW public.vw_reporte_auditoria AS
@@ -3967,10 +3700,8 @@ CREATE VIEW public.vw_reporte_auditoria AS
   ORDER BY au.fecha_hora DESC;
 
 
-ALTER VIEW public.vw_reporte_auditoria OWNER TO usuario;
-
 --
--- Name: vw_resultados_instrumentos; Type: VIEW; Schema: public; Owner: usuario
+-- Name: vw_resultados_instrumentos; Type: VIEW; Schema: public; Owner: -
 --
 
 CREATE VIEW public.vw_resultados_instrumentos AS
@@ -3988,206 +3719,204 @@ CREATE VIEW public.vw_resultados_instrumentos AS
   ORDER BY ai.fecha_respuesta DESC;
 
 
-ALTER VIEW public.vw_resultados_instrumentos OWNER TO usuario;
-
 --
--- Name: alerta id_alerta; Type: DEFAULT; Schema: public; Owner: usuario
+-- Name: alerta id_alerta; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.alerta ALTER COLUMN id_alerta SET DEFAULT nextval('public.alerta_id_alerta_seq'::regclass);
 
 
 --
--- Name: aplicacion_instrumento id_aplicacion; Type: DEFAULT; Schema: public; Owner: usuario
+-- Name: aplicacion_instrumento id_aplicacion; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.aplicacion_instrumento ALTER COLUMN id_aplicacion SET DEFAULT nextval('public.aplicacion_instrumento_id_aplicacion_seq'::regclass);
 
 
 --
--- Name: asignacion_terapeuta_paciente id_asignacion; Type: DEFAULT; Schema: public; Owner: usuario
+-- Name: asignacion_terapeuta_paciente id_asignacion; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.asignacion_terapeuta_paciente ALTER COLUMN id_asignacion SET DEFAULT nextval('public.asignacion_terapeuta_paciente_id_asignacion_seq'::regclass);
 
 
 --
--- Name: auditoria id_auditoria; Type: DEFAULT; Schema: public; Owner: usuario
+-- Name: auditoria id_auditoria; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.auditoria ALTER COLUMN id_auditoria SET DEFAULT nextval('public.auditoria_id_auditoria_seq'::regclass);
 
 
 --
--- Name: dimension_instrumento id_dimension; Type: DEFAULT; Schema: public; Owner: usuario
+-- Name: dimension_instrumento id_dimension; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.dimension_instrumento ALTER COLUMN id_dimension SET DEFAULT nextval('public.dimension_instrumento_id_dimension_seq'::regclass);
 
 
 --
--- Name: especialidad id_especialidad; Type: DEFAULT; Schema: public; Owner: usuario
+-- Name: especialidad id_especialidad; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.especialidad ALTER COLUMN id_especialidad SET DEFAULT nextval('public.especialidad_id_especialidad_seq'::regclass);
 
 
 --
--- Name: estado_asignacion id_estado_asignacion; Type: DEFAULT; Schema: public; Owner: usuario
+-- Name: estado_asignacion id_estado_asignacion; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.estado_asignacion ALTER COLUMN id_estado_asignacion SET DEFAULT nextval('public.estado_asignacion_id_estado_asignacion_seq'::regclass);
 
 
 --
--- Name: estado_objetivo id_estado_objetivo; Type: DEFAULT; Schema: public; Owner: usuario
+-- Name: estado_objetivo id_estado_objetivo; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.estado_objetivo ALTER COLUMN id_estado_objetivo SET DEFAULT nextval('public.estado_objetivo_id_estado_objetivo_seq'::regclass);
 
 
 --
--- Name: estado_paciente id_estado_paciente; Type: DEFAULT; Schema: public; Owner: usuario
+-- Name: estado_paciente id_estado_paciente; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.estado_paciente ALTER COLUMN id_estado_paciente SET DEFAULT nextval('public.estado_paciente_id_estado_paciente_seq'::regclass);
 
 
 --
--- Name: estado_plan id_estado_plan; Type: DEFAULT; Schema: public; Owner: usuario
+-- Name: estado_plan id_estado_plan; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.estado_plan ALTER COLUMN id_estado_plan SET DEFAULT nextval('public.estado_plan_id_estado_plan_seq'::regclass);
 
 
 --
--- Name: estado_sesion id_estado_sesion; Type: DEFAULT; Schema: public; Owner: usuario
+-- Name: estado_sesion id_estado_sesion; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.estado_sesion ALTER COLUMN id_estado_sesion SET DEFAULT nextval('public.estado_sesion_id_estado_sesion_seq'::regclass);
 
 
 --
--- Name: estado_terapeuta id_estado_terapeuta; Type: DEFAULT; Schema: public; Owner: usuario
+-- Name: estado_terapeuta id_estado_terapeuta; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.estado_terapeuta ALTER COLUMN id_estado_terapeuta SET DEFAULT nextval('public.estado_terapeuta_id_estado_terapeuta_seq'::regclass);
 
 
 --
--- Name: estado_usuario id_estado_usuario; Type: DEFAULT; Schema: public; Owner: usuario
+-- Name: estado_usuario id_estado_usuario; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.estado_usuario ALTER COLUMN id_estado_usuario SET DEFAULT nextval('public.estado_usuario_id_estado_usuario_seq'::regclass);
 
 
 --
--- Name: historial_objetivo id_historial; Type: DEFAULT; Schema: public; Owner: usuario
+-- Name: historial_objetivo id_historial; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.historial_objetivo ALTER COLUMN id_historial SET DEFAULT nextval('public.historial_objetivo_id_historial_seq'::regclass);
 
 
 --
--- Name: instrumento id_instrumento; Type: DEFAULT; Schema: public; Owner: usuario
+-- Name: instrumento id_instrumento; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.instrumento ALTER COLUMN id_instrumento SET DEFAULT nextval('public.instrumento_id_instrumento_seq'::regclass);
 
 
 --
--- Name: modalidad_sesion id_modalidad; Type: DEFAULT; Schema: public; Owner: usuario
+-- Name: modalidad_sesion id_modalidad; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.modalidad_sesion ALTER COLUMN id_modalidad SET DEFAULT nextval('public.modalidad_sesion_id_modalidad_seq'::regclass);
 
 
 --
--- Name: objetivo id_objetivo; Type: DEFAULT; Schema: public; Owner: usuario
+-- Name: objetivo id_objetivo; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.objetivo ALTER COLUMN id_objetivo SET DEFAULT nextval('public.objetivo_id_objetivo_seq'::regclass);
 
 
 --
--- Name: paciente id_paciente; Type: DEFAULT; Schema: public; Owner: usuario
+-- Name: paciente id_paciente; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.paciente ALTER COLUMN id_paciente SET DEFAULT nextval('public.paciente_id_paciente_seq'::regclass);
 
 
 --
--- Name: permiso id_permiso; Type: DEFAULT; Schema: public; Owner: usuario
+-- Name: permiso id_permiso; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.permiso ALTER COLUMN id_permiso SET DEFAULT nextval('public.permiso_id_permiso_seq'::regclass);
 
 
 --
--- Name: plan_terapeutico id_plan; Type: DEFAULT; Schema: public; Owner: usuario
+-- Name: plan_terapeutico id_plan; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.plan_terapeutico ALTER COLUMN id_plan SET DEFAULT nextval('public.plan_terapeutico_id_plan_seq'::regclass);
 
 
 --
--- Name: referencia_bitacora id_referencia; Type: DEFAULT; Schema: public; Owner: usuario
+-- Name: referencia_bitacora id_referencia; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.referencia_bitacora ALTER COLUMN id_referencia SET DEFAULT nextval('public.referencia_bitacora_id_referencia_seq'::regclass);
 
 
 --
--- Name: referencia_resumen id_referencia; Type: DEFAULT; Schema: public; Owner: usuario
+-- Name: referencia_resumen id_referencia; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.referencia_resumen ALTER COLUMN id_referencia SET DEFAULT nextval('public.referencia_resumen_id_referencia_seq'::regclass);
 
 
 --
--- Name: resultado_instrumento id_resultado; Type: DEFAULT; Schema: public; Owner: usuario
+-- Name: resultado_instrumento id_resultado; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.resultado_instrumento ALTER COLUMN id_resultado SET DEFAULT nextval('public.resultado_instrumento_id_resultado_seq'::regclass);
 
 
 --
--- Name: rol id_rol; Type: DEFAULT; Schema: public; Owner: usuario
+-- Name: rol id_rol; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.rol ALTER COLUMN id_rol SET DEFAULT nextval('public.rol_id_rol_seq'::regclass);
 
 
 --
--- Name: sesion id_sesion; Type: DEFAULT; Schema: public; Owner: usuario
+-- Name: sesion id_sesion; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.sesion ALTER COLUMN id_sesion SET DEFAULT nextval('public.sesion_id_sesion_seq'::regclass);
 
 
 --
--- Name: terapeuta id_terapeuta; Type: DEFAULT; Schema: public; Owner: usuario
+-- Name: terapeuta id_terapeuta; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.terapeuta ALTER COLUMN id_terapeuta SET DEFAULT nextval('public.terapeuta_id_terapeuta_seq'::regclass);
 
 
 --
--- Name: tipo_alerta id_tipo_alerta; Type: DEFAULT; Schema: public; Owner: usuario
+-- Name: tipo_alerta id_tipo_alerta; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.tipo_alerta ALTER COLUMN id_tipo_alerta SET DEFAULT nextval('public.tipo_alerta_id_tipo_alerta_seq'::regclass);
 
 
 --
--- Name: usuario id_usuario; Type: DEFAULT; Schema: public; Owner: usuario
+-- Name: usuario id_usuario; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.usuario ALTER COLUMN id_usuario SET DEFAULT nextval('public.usuario_id_usuario_seq'::regclass);
 
 
 --
--- Data for Name: alerta; Type: TABLE DATA; Schema: public; Owner: usuario
+-- Data for Name: alerta; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.alerta (id_alerta, id_paciente, id_terapeuta, id_tipo_alerta, descripcion, fecha_generacion, atendida) FROM stdin;
@@ -4206,7 +3935,7 @@ COPY public.alerta (id_alerta, id_paciente, id_terapeuta, id_tipo_alerta, descri
 
 
 --
--- Data for Name: aplicacion_instrumento; Type: TABLE DATA; Schema: public; Owner: usuario
+-- Data for Name: aplicacion_instrumento; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.aplicacion_instrumento (id_aplicacion, id_instrumento, id_paciente, id_terapeuta, fecha_asignacion, fecha_respuesta, estado, id_documento_mongo) FROM stdin;
@@ -4231,7 +3960,7 @@ COPY public.aplicacion_instrumento (id_aplicacion, id_instrumento, id_paciente, 
 
 
 --
--- Data for Name: asignacion_terapeuta_paciente; Type: TABLE DATA; Schema: public; Owner: usuario
+-- Data for Name: asignacion_terapeuta_paciente; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.asignacion_terapeuta_paciente (id_asignacion, id_terapeuta, id_paciente, id_estado_asignacion, fecha_inicio, fecha_fin, asignado_por) FROM stdin;
@@ -4269,7 +3998,7 @@ COPY public.asignacion_terapeuta_paciente (id_asignacion, id_terapeuta, id_pacie
 
 
 --
--- Data for Name: auditoria; Type: TABLE DATA; Schema: public; Owner: usuario
+-- Data for Name: auditoria; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.auditoria (id_auditoria, id_usuario, accion, modulo, nombre_tabla_afectada, id_registro, fecha_hora, direccion_ip, resultado) FROM stdin;
@@ -4304,11 +4033,13 @@ COPY public.auditoria (id_auditoria, id_usuario, accion, modulo, nombre_tabla_af
 29	1	UPDATE	Objetivos	objetivo	1	2026-11-26 20:06:07.179396	127.0.0.1	EXITO
 30	1	UPDATE	Objetivos	objetivo	5	2026-11-26 20:06:07.179396	127.0.0.1	EXITO
 31	1	UPDATE	Planes Terapéuticos	plan_terapeutico	3	2026-11-26 20:06:07.179396	127.0.0.1	EXITO
+32	\N	UPDATE	Instrumentos	aplicacion_instrumento	17	2026-11-28 16:29:06.264095	127.0.0.1	EXITO
+33	\N	UPDATE	Instrumentos	aplicacion_instrumento	17	2026-11-28 16:40:45.644809	127.0.0.1	EXITO
 \.
 
 
 --
--- Data for Name: dimension_instrumento; Type: TABLE DATA; Schema: public; Owner: usuario
+-- Data for Name: dimension_instrumento; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.dimension_instrumento (id_dimension, id_instrumento, nombre_dimension) FROM stdin;
@@ -4322,11 +4053,17 @@ COPY public.dimension_instrumento (id_dimension, id_instrumento, nombre_dimensio
 8	3	Afrontamiento Percibido
 9	4	Vitalidad Diaria
 10	4	Calidad de Descanso
+11	5	Rumiación Cognitiva
+12	6	Activación Fisiológica
+13	7	Latencia y Mantenimiento del Sueño
+14	8	Reactividad Emocional
+15	9	Autovaloración Personal
+16	10	Desgaste y Agotamiento
 \.
 
 
 --
--- Data for Name: especialidad; Type: TABLE DATA; Schema: public; Owner: usuario
+-- Data for Name: especialidad; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.especialidad (id_especialidad, nombre_especialidad) FROM stdin;
@@ -4344,7 +4081,7 @@ COPY public.especialidad (id_especialidad, nombre_especialidad) FROM stdin;
 
 
 --
--- Data for Name: estado_asignacion; Type: TABLE DATA; Schema: public; Owner: usuario
+-- Data for Name: estado_asignacion; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.estado_asignacion (id_estado_asignacion, nombre_estado) FROM stdin;
@@ -4354,7 +4091,7 @@ COPY public.estado_asignacion (id_estado_asignacion, nombre_estado) FROM stdin;
 
 
 --
--- Data for Name: estado_objetivo; Type: TABLE DATA; Schema: public; Owner: usuario
+-- Data for Name: estado_objetivo; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.estado_objetivo (id_estado_objetivo, nombre) FROM stdin;
@@ -4364,7 +4101,7 @@ COPY public.estado_objetivo (id_estado_objetivo, nombre) FROM stdin;
 
 
 --
--- Data for Name: estado_paciente; Type: TABLE DATA; Schema: public; Owner: usuario
+-- Data for Name: estado_paciente; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.estado_paciente (id_estado_paciente, nombre_estado) FROM stdin;
@@ -4375,7 +4112,7 @@ COPY public.estado_paciente (id_estado_paciente, nombre_estado) FROM stdin;
 
 
 --
--- Data for Name: estado_plan; Type: TABLE DATA; Schema: public; Owner: usuario
+-- Data for Name: estado_plan; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.estado_plan (id_estado_plan, nombre) FROM stdin;
@@ -4385,7 +4122,7 @@ COPY public.estado_plan (id_estado_plan, nombre) FROM stdin;
 
 
 --
--- Data for Name: estado_sesion; Type: TABLE DATA; Schema: public; Owner: usuario
+-- Data for Name: estado_sesion; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.estado_sesion (id_estado_sesion, nombre) FROM stdin;
@@ -4396,7 +4133,7 @@ COPY public.estado_sesion (id_estado_sesion, nombre) FROM stdin;
 
 
 --
--- Data for Name: estado_terapeuta; Type: TABLE DATA; Schema: public; Owner: usuario
+-- Data for Name: estado_terapeuta; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.estado_terapeuta (id_estado_terapeuta, nombre_estado) FROM stdin;
@@ -4407,7 +4144,7 @@ COPY public.estado_terapeuta (id_estado_terapeuta, nombre_estado) FROM stdin;
 
 
 --
--- Data for Name: estado_usuario; Type: TABLE DATA; Schema: public; Owner: usuario
+-- Data for Name: estado_usuario; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.estado_usuario (id_estado_usuario, nombre_estado) FROM stdin;
@@ -4417,7 +4154,7 @@ COPY public.estado_usuario (id_estado_usuario, nombre_estado) FROM stdin;
 
 
 --
--- Data for Name: historial_objetivo; Type: TABLE DATA; Schema: public; Owner: usuario
+-- Data for Name: historial_objetivo; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.historial_objetivo (id_historial, id_objetivo, porcentaje_avance_registrado, fecha_registro, comentario, registrado_por) FROM stdin;
@@ -4449,7 +4186,7 @@ COPY public.historial_objetivo (id_historial, id_objetivo, porcentaje_avance_reg
 
 
 --
--- Data for Name: instrumento; Type: TABLE DATA; Schema: public; Owner: usuario
+-- Data for Name: instrumento; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.instrumento (id_instrumento, nombre, descripcion, estado, version, fecha_creacion) FROM stdin;
@@ -4457,11 +4194,17 @@ COPY public.instrumento (id_instrumento, nombre, descripcion, estado, version, f
 2	GAD-7 (Ansiedad)	Escala simulada de 7 ítems para evaluación de ansiedad generalizada (0-21).	Activo	v1.0	2026-11-26 20:06:07.179396
 3	PSS-10 (Estrés Percibido)	Escala simulada de percepción de estrés cotidiano y afrontamiento (0-40).	Activo	v1.0	2026-11-26 20:06:07.179396
 4	WHO-5 (Bienestar)	Índice simulado de bienestar emocional positivo y vitalidad (0-25).	Activo	v1.0	2026-11-26 20:06:07.179396
+5	BDI-II (Depresión Cognitiva)	Inventario simulado para evaluar distorsiones cognitivas y afecto depresivo.	Activo	v1.0	2026-11-28 16:26:52.009319
+6	BAI (Inventario de Ansiedad)	Escala simulada centrada en síntomas autonómicos y activación fisiológica.	Activo	v1.0	2026-11-28 16:26:52.009319
+7	ISI (Severidad de Insomnio)	Instrumento simulado para valorar latencia, mantenimiento y calidad de sueño.	Activo	v1.0	2026-11-28 16:26:52.009319
+8	DASS-21 (Tensión Emocional)	Escala breve simulada de estrés reactivo, irritabilidad y sobrecarga afectiva.	Activo	v1.0	2026-11-28 16:26:52.009319
+9	Rosenberg (Autoestima Clínica)	Escala simulada de autovaloración personal y autodiálogo compasivo.	Activo	v1.0	2026-11-28 16:26:52.009319
+10	MBI-SS (Agotamiento)	Evaluación simulada de desgaste emocional, fatiga y eficacia percibida.	Activo	v1.0	2026-11-28 16:26:52.009319
 \.
 
 
 --
--- Data for Name: modalidad_sesion; Type: TABLE DATA; Schema: public; Owner: usuario
+-- Data for Name: modalidad_sesion; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.modalidad_sesion (id_modalidad, nombre) FROM stdin;
@@ -4471,7 +4214,7 @@ COPY public.modalidad_sesion (id_modalidad, nombre) FROM stdin;
 
 
 --
--- Data for Name: objetivo; Type: TABLE DATA; Schema: public; Owner: usuario
+-- Data for Name: objetivo; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.objetivo (id_objetivo, id_plan, id_estado_objetivo, nombre, descripcion, fecha_inicio, fecha_meta) FROM stdin;
@@ -4495,7 +4238,7 @@ COPY public.objetivo (id_objetivo, id_plan, id_estado_objetivo, nombre, descripc
 
 
 --
--- Data for Name: paciente; Type: TABLE DATA; Schema: public; Owner: usuario
+-- Data for Name: paciente; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.paciente (id_paciente, id_usuario, id_estado_paciente, nombre, apellido_paterno, apellido_materno, fecha_nacimiento, sexo, telefono, fecha_registro) FROM stdin;
@@ -4538,7 +4281,7 @@ COPY public.paciente (id_paciente, id_usuario, id_estado_paciente, nombre, apell
 
 
 --
--- Data for Name: permiso; Type: TABLE DATA; Schema: public; Owner: usuario
+-- Data for Name: permiso; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.permiso (id_permiso, nombre_permiso, modulo) FROM stdin;
@@ -4558,7 +4301,7 @@ COPY public.permiso (id_permiso, nombre_permiso, modulo) FROM stdin;
 
 
 --
--- Data for Name: plan_terapeutico; Type: TABLE DATA; Schema: public; Owner: usuario
+-- Data for Name: plan_terapeutico; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.plan_terapeutico (id_plan, id_asignacion, id_estado_plan, fecha_inicio, fecha_fin, descripcion_general, fecha_creacion) FROM stdin;
@@ -4578,7 +4321,7 @@ COPY public.plan_terapeutico (id_plan, id_asignacion, id_estado_plan, fecha_inic
 
 
 --
--- Data for Name: referencia_bitacora; Type: TABLE DATA; Schema: public; Owner: usuario
+-- Data for Name: referencia_bitacora; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.referencia_bitacora (id_referencia, id_paciente, fecha_registro, id_documento_mongo) FROM stdin;
@@ -4604,7 +4347,7 @@ COPY public.referencia_bitacora (id_referencia, id_paciente, fecha_registro, id_
 
 
 --
--- Data for Name: referencia_resumen; Type: TABLE DATA; Schema: public; Owner: usuario
+-- Data for Name: referencia_resumen; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.referencia_resumen (id_referencia, id_sesion, fecha_creacion, id_documento_mongo) FROM stdin;
@@ -4624,7 +4367,7 @@ COPY public.referencia_resumen (id_referencia, id_sesion, fecha_creacion, id_doc
 
 
 --
--- Data for Name: resultado_instrumento; Type: TABLE DATA; Schema: public; Owner: usuario
+-- Data for Name: resultado_instrumento; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.resultado_instrumento (id_resultado, id_aplicacion, id_dimension, puntuacion_bruta, fecha_calculo) FROM stdin;
@@ -4656,7 +4399,7 @@ COPY public.resultado_instrumento (id_resultado, id_aplicacion, id_dimension, pu
 
 
 --
--- Data for Name: rol; Type: TABLE DATA; Schema: public; Owner: usuario
+-- Data for Name: rol; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.rol (id_rol, nombre, descripcion) FROM stdin;
@@ -4667,7 +4410,7 @@ COPY public.rol (id_rol, nombre, descripcion) FROM stdin;
 
 
 --
--- Data for Name: rol_permiso; Type: TABLE DATA; Schema: public; Owner: usuario
+-- Data for Name: rol_permiso; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.rol_permiso (id_rol, id_permiso) FROM stdin;
@@ -4688,7 +4431,7 @@ COPY public.rol_permiso (id_rol, id_permiso) FROM stdin;
 
 
 --
--- Data for Name: sesion; Type: TABLE DATA; Schema: public; Owner: usuario
+-- Data for Name: sesion; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.sesion (id_sesion, id_asignacion, id_estado_sesion, id_modalidad, fecha, hora_inicio, hora_fin, fecha_creacion) FROM stdin;
@@ -4749,7 +4492,7 @@ COPY public.sesion (id_sesion, id_asignacion, id_estado_sesion, id_modalidad, fe
 
 
 --
--- Data for Name: terapeuta; Type: TABLE DATA; Schema: public; Owner: usuario
+-- Data for Name: terapeuta; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.terapeuta (id_terapeuta, id_usuario, id_estado_terapeuta, nombre, apellido_paterno, apellido_materno, cedula_profesional) FROM stdin;
@@ -4768,7 +4511,7 @@ COPY public.terapeuta (id_terapeuta, id_usuario, id_estado_terapeuta, nombre, ap
 
 
 --
--- Data for Name: terapeuta_especialidad; Type: TABLE DATA; Schema: public; Owner: usuario
+-- Data for Name: terapeuta_especialidad; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.terapeuta_especialidad (id_terapeuta, id_especialidad) FROM stdin;
@@ -4795,7 +4538,7 @@ COPY public.terapeuta_especialidad (id_terapeuta, id_especialidad) FROM stdin;
 
 
 --
--- Data for Name: tipo_alerta; Type: TABLE DATA; Schema: public; Owner: usuario
+-- Data for Name: tipo_alerta; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.tipo_alerta (id_tipo_alerta, nombre, descripcion) FROM stdin;
@@ -4804,14 +4547,20 @@ COPY public.tipo_alerta (id_tipo_alerta, nombre, descripcion) FROM stdin;
 3	Inasistencia Reiterada	Cancelaciones consecutivas que comprometen la adherencia terapéutica.
 4	Objetivo Estancado	Objetivo terapéutico sin progreso registrado en más de 3 semanas.
 5	Seguimiento Prioritario	Requiere revisión clínica en la próxima sesión programada.
+6	Alteración Severa de Sueño	Descanso inferior a 5 horas sostenido durante múltiples registros en bitácora.
+7	Baja Adherencia a Bitácora	Más de 14 días consecutivos sin registro emocional de seguimiento.
+8	Recaída Post-Cierre	Reaparición de indicadores de malestar tras haber completado un plan terapéutico.
+9	Sobrecarga Aguda Reportada	Evento estresante crítico documentado en cuestionario abierto o sesión.
+10	Revisión de Plan Vencido	Plan terapéutico con fecha meta excedida que requiere recalibración clínica.
 \.
 
 
 --
--- Data for Name: usuario; Type: TABLE DATA; Schema: public; Owner: usuario
+-- Data for Name: usuario; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.usuario (id_usuario, id_rol, id_estado_usuario, correo, password_hash, fecha_creacion, ultimo_acceso) FROM stdin;
+1	1	1	admin@clinica.com	scrypt:32768:8:1$nJed2mU8SQdyNIlR$3359d818734171072be58ed9f13662d9b1533ca3b7482108386750bb4efc0c0df7e1f46e05c2a929be02e5aa83cb5de1d96d4f33411c1c94ad4b9fb2632957ad	2026-10-17 19:55:18.010379	2026-11-28 16:02:23.228704
 2	2	1	terapeuta1@clinica.com	scrypt:32768:8:1$ezLfDsNtl3CFnK8C$14e046aafffceb28fa160eb28abdd79f67f0acdfeb57b5f41a8d7003cf059ef00878cf726cd2d8339e21e757433f498b84288b36a8ef3ebed71b5092d8f3cec3	2026-10-17 19:55:18.010379	\N
 3	2	1	terapeuta2@clinica.com	scrypt:32768:8:1$PxcVSXxGX5PCnkVp$d63a437a5d208e81c5527cba85513b40b28fdd00c42457b4e34918b715ee468abfc991f671d16bf7be825c37ad57016246ea3ca87ea0101a1161fc3cbfacdca0	2026-10-17 19:55:18.010379	\N
 4	2	1	terapeuta3@clinica.com	scrypt:32768:8:1$8dKXygXAi4MUdzOO$031ec4a37527549d248e5cd585de77dc46b7def51b3eb9cfea1c7509f35ea392401907a0a37df6bd1f7046a1f8f74db601ec21e20d8a9843135d7b08a75b0d86	2026-10-17 19:55:18.010379	\N
@@ -4824,7 +4573,6 @@ COPY public.usuario (id_usuario, id_rol, id_estado_usuario, correo, password_has
 11	2	1	terapeuta10@clinica.com	scrypt:32768:8:1$nXziezbpLltp91hT$038946bd69f533632f893d02036d108565d404967897d75436196834ad6a6107f15214a5c1a0cd104bb277e8adaf6e1ede2280ec30b6f928e1e4d4f8ede5c207	2026-10-17 19:55:18.010379	\N
 12	3	1	paciente1@correo.com	scrypt:32768:8:1$N32A2TxZzGOMBZlT$361faed09e0c6810cfd7fd231d3e97aca65c6800d337b6544d887bb617809a96355cc34884dcbb72a5f3416ca65c08a4bda4d2d65f01daf9bd688893e06dc34c	2026-10-17 19:55:18.010379	\N
 13	3	1	paciente2@correo.com	scrypt:32768:8:1$gPdkkEYKBCGB1F2v$23764701ea1403c171030b81d49a078e7ee146c6f8964b743a21db74ba437f0b2781b58b8807cf639c09a348d9c203f76ae9975defb546daaebea17af9ef9da9	2026-10-17 19:55:18.010379	\N
-1	1	1	admin@clinica.com	scrypt:32768:8:1$nJed2mU8SQdyNIlR$3359d818734171072be58ed9f13662d9b1533ca3b7482108386750bb4efc0c0df7e1f46e05c2a929be02e5aa83cb5de1d96d4f33411c1c94ad4b9fb2632957ad	2026-10-17 19:55:18.010379	2026-11-26 22:04:51.901813
 14	3	1	paciente3@correo.com	scrypt:32768:8:1$a2TONRnNhItZaVat$59b23c4ebec173702da48b5a16df6f0db0cecafe4481b2307befbe88a6041d2c4f4d513b9aa4b565ae7d2367c9a34244f63d541ee1d0a0f1c55e0348f4e149cf	2026-10-17 19:55:18.010379	\N
 15	3	1	paciente4@correo.com	scrypt:32768:8:1$Ga5MpM7IKmywdJfy$74183073a89781c15261c6c704e7e20ea948b8e8ef88c587f1a8ea65742c924a9e17af013011fc463e7bc3e80cb38507dea71c1689dc2ff771af8bd140990ff6	2026-10-17 19:55:18.010379	\N
 16	3	1	paciente5@correo.com	scrypt:32768:8:1$jAvE001JM0bGF2XL$1e709a2e15506e666c4c48f4594a5e29664402c389aeee6e7f6744898deb64ef0241a1b6499598efdd879cca5bc6463fb984b97523a7324e6a7f6dbfc25d9e1c	2026-10-17 19:55:18.010379	\N
@@ -4859,209 +4607,209 @@ COPY public.usuario (id_usuario, id_rol, id_estado_usuario, correo, password_has
 47	3	1	ce_aguilar@hotmail.com	scrypt:32768:8:1$z6clz8BuPzfmuhKd$c3d28d85331378f3664cf59bf0e21b61b990dc6e4d71bb8e1cbb8e77ed825b2bfdc984c8323b6fbb029a2d39e158bd991747b588bfb8ce5ec0d96f9b39344ac3	2026-10-18 03:08:25.882202	\N
 48	3	2	eduardo.aguilar@directlink.net.mx	scrypt:32768:8:1$28vHEWzqcAyOcrBt$cc8a44db8f8270c48167f57e9e9cf2a81927647e8a0f3402ef5dcbf14788674f08889faffdc6dbafacc9b7b10e2e41f9413959b736e5a377be559932e2d17220	2026-10-18 03:37:49.230778	\N
 52	3	2	email@gmail.com	scrypt:32768:8:1$F3qnbKPJ1rW0UlEH$947e6f947d9078a28a173628524762a19121466f6d1497c9743e3213b483b5869100e487d55f26a6d222df6b174a2d3236f7829ffd61b6eb96902e9c33981770	2026-10-22 14:41:28.265484	\N
-50	2	1	paola.terapeuta@clinica.com	scrypt:32768:8:1$CGMEvwdI30D4WPyb$abdd0cc43bcfbdcf9c63236f3a269b7fdf584aa10fff8f7a075e9d0ee04deef62752d102c6a8c0aa504d5ced279c3ef3e2cfb6c1661ad6b4ed1bbe9d8aae93e6	2026-10-18 22:07:13.917424	2026-11-26 22:08:31.862734
-51	3	1	carlos.paciente@clinica.com	scrypt:32768:8:1$pFvaN6CSan2V1Eg6$58c588d643ae437b3ea2be96c7740930127e9f4b87e5ae46f3b62349ea7abb2216cf86d5edbd6bf2e8f2a415d6ff84fe3d130c2ad2f63416e5f613f16b069766	2026-10-18 23:06:25.68	2026-11-26 22:09:28.640497
+50	2	1	paola.terapeuta@clinica.com	scrypt:32768:8:1$CGMEvwdI30D4WPyb$abdd0cc43bcfbdcf9c63236f3a269b7fdf584aa10fff8f7a075e9d0ee04deef62752d102c6a8c0aa504d5ced279c3ef3e2cfb6c1661ad6b4ed1bbe9d8aae93e6	2026-10-18 22:07:13.917424	2026-11-28 16:02:23.423519
+51	3	1	carlos.paciente@clinica.com	scrypt:32768:8:1$pFvaN6CSan2V1Eg6$58c588d643ae437b3ea2be96c7740930127e9f4b87e5ae46f3b62349ea7abb2216cf86d5edbd6bf2e8f2a415d6ff84fe3d130c2ad2f63416e5f613f16b069766	2026-10-18 23:06:25.68	2026-11-28 16:02:23.71915
 \.
 
 
 --
--- Name: alerta_id_alerta_seq; Type: SEQUENCE SET; Schema: public; Owner: usuario
+-- Name: alerta_id_alerta_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.alerta_id_alerta_seq', 11, true);
 
 
 --
--- Name: aplicacion_instrumento_id_aplicacion_seq; Type: SEQUENCE SET; Schema: public; Owner: usuario
+-- Name: aplicacion_instrumento_id_aplicacion_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.aplicacion_instrumento_id_aplicacion_seq', 17, true);
 
 
 --
--- Name: asignacion_terapeuta_paciente_id_asignacion_seq; Type: SEQUENCE SET; Schema: public; Owner: usuario
+-- Name: asignacion_terapeuta_paciente_id_asignacion_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.asignacion_terapeuta_paciente_id_asignacion_seq', 30, true);
 
 
 --
--- Name: auditoria_id_auditoria_seq; Type: SEQUENCE SET; Schema: public; Owner: usuario
+-- Name: auditoria_id_auditoria_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.auditoria_id_auditoria_seq', 31, true);
-
-
---
--- Name: dimension_instrumento_id_dimension_seq; Type: SEQUENCE SET; Schema: public; Owner: usuario
---
-
-SELECT pg_catalog.setval('public.dimension_instrumento_id_dimension_seq', 10, true);
+SELECT pg_catalog.setval('public.auditoria_id_auditoria_seq', 33, true);
 
 
 --
--- Name: especialidad_id_especialidad_seq; Type: SEQUENCE SET; Schema: public; Owner: usuario
+-- Name: dimension_instrumento_id_dimension_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.dimension_instrumento_id_dimension_seq', 16, true);
+
+
+--
+-- Name: especialidad_id_especialidad_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.especialidad_id_especialidad_seq', 10, true);
 
 
 --
--- Name: estado_asignacion_id_estado_asignacion_seq; Type: SEQUENCE SET; Schema: public; Owner: usuario
+-- Name: estado_asignacion_id_estado_asignacion_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.estado_asignacion_id_estado_asignacion_seq', 2, true);
 
 
 --
--- Name: estado_objetivo_id_estado_objetivo_seq; Type: SEQUENCE SET; Schema: public; Owner: usuario
+-- Name: estado_objetivo_id_estado_objetivo_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.estado_objetivo_id_estado_objetivo_seq', 2, true);
 
 
 --
--- Name: estado_paciente_id_estado_paciente_seq; Type: SEQUENCE SET; Schema: public; Owner: usuario
+-- Name: estado_paciente_id_estado_paciente_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.estado_paciente_id_estado_paciente_seq', 3, true);
 
 
 --
--- Name: estado_plan_id_estado_plan_seq; Type: SEQUENCE SET; Schema: public; Owner: usuario
+-- Name: estado_plan_id_estado_plan_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.estado_plan_id_estado_plan_seq', 2, true);
 
 
 --
--- Name: estado_sesion_id_estado_sesion_seq; Type: SEQUENCE SET; Schema: public; Owner: usuario
+-- Name: estado_sesion_id_estado_sesion_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.estado_sesion_id_estado_sesion_seq', 3, true);
 
 
 --
--- Name: estado_terapeuta_id_estado_terapeuta_seq; Type: SEQUENCE SET; Schema: public; Owner: usuario
+-- Name: estado_terapeuta_id_estado_terapeuta_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.estado_terapeuta_id_estado_terapeuta_seq', 3, true);
 
 
 --
--- Name: estado_usuario_id_estado_usuario_seq; Type: SEQUENCE SET; Schema: public; Owner: usuario
+-- Name: estado_usuario_id_estado_usuario_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.estado_usuario_id_estado_usuario_seq', 2, true);
 
 
 --
--- Name: historial_objetivo_id_historial_seq; Type: SEQUENCE SET; Schema: public; Owner: usuario
+-- Name: historial_objetivo_id_historial_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.historial_objetivo_id_historial_seq', 24, true);
 
 
 --
--- Name: instrumento_id_instrumento_seq; Type: SEQUENCE SET; Schema: public; Owner: usuario
+-- Name: instrumento_id_instrumento_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.instrumento_id_instrumento_seq', 4, true);
+SELECT pg_catalog.setval('public.instrumento_id_instrumento_seq', 10, true);
 
 
 --
--- Name: modalidad_sesion_id_modalidad_seq; Type: SEQUENCE SET; Schema: public; Owner: usuario
+-- Name: modalidad_sesion_id_modalidad_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.modalidad_sesion_id_modalidad_seq', 2, true);
 
 
 --
--- Name: objetivo_id_objetivo_seq; Type: SEQUENCE SET; Schema: public; Owner: usuario
+-- Name: objetivo_id_objetivo_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.objetivo_id_objetivo_seq', 16, true);
 
 
 --
--- Name: paciente_id_paciente_seq; Type: SEQUENCE SET; Schema: public; Owner: usuario
+-- Name: paciente_id_paciente_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.paciente_id_paciente_seq', 35, true);
+SELECT pg_catalog.setval('public.paciente_id_paciente_seq', 42, true);
 
 
 --
--- Name: permiso_id_permiso_seq; Type: SEQUENCE SET; Schema: public; Owner: usuario
+-- Name: permiso_id_permiso_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.permiso_id_permiso_seq', 12, true);
 
 
 --
--- Name: plan_terapeutico_id_plan_seq; Type: SEQUENCE SET; Schema: public; Owner: usuario
+-- Name: plan_terapeutico_id_plan_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.plan_terapeutico_id_plan_seq', 12, true);
 
 
 --
--- Name: referencia_bitacora_id_referencia_seq; Type: SEQUENCE SET; Schema: public; Owner: usuario
+-- Name: referencia_bitacora_id_referencia_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.referencia_bitacora_id_referencia_seq', 19, true);
+SELECT pg_catalog.setval('public.referencia_bitacora_id_referencia_seq', 26, true);
 
 
 --
--- Name: referencia_resumen_id_referencia_seq; Type: SEQUENCE SET; Schema: public; Owner: usuario
+-- Name: referencia_resumen_id_referencia_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.referencia_resumen_id_referencia_seq', 12, true);
 
 
 --
--- Name: resultado_instrumento_id_resultado_seq; Type: SEQUENCE SET; Schema: public; Owner: usuario
+-- Name: resultado_instrumento_id_resultado_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.resultado_instrumento_id_resultado_seq', 24, true);
 
 
 --
--- Name: rol_id_rol_seq; Type: SEQUENCE SET; Schema: public; Owner: usuario
+-- Name: rol_id_rol_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.rol_id_rol_seq', 3, true);
 
 
 --
--- Name: sesion_id_sesion_seq; Type: SEQUENCE SET; Schema: public; Owner: usuario
+-- Name: sesion_id_sesion_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.sesion_id_sesion_seq', 53, true);
-
-
---
--- Name: terapeuta_id_terapeuta_seq; Type: SEQUENCE SET; Schema: public; Owner: usuario
---
-
-SELECT pg_catalog.setval('public.terapeuta_id_terapeuta_seq', 11, true);
+SELECT pg_catalog.setval('public.sesion_id_sesion_seq', 66, true);
 
 
 --
--- Name: tipo_alerta_id_tipo_alerta_seq; Type: SEQUENCE SET; Schema: public; Owner: usuario
+-- Name: terapeuta_id_terapeuta_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.tipo_alerta_id_tipo_alerta_seq', 6, true);
-
-
---
--- Name: usuario_id_usuario_seq; Type: SEQUENCE SET; Schema: public; Owner: usuario
---
-
-SELECT pg_catalog.setval('public.usuario_id_usuario_seq', 52, true);
+SELECT pg_catalog.setval('public.terapeuta_id_terapeuta_seq', 18, true);
 
 
 --
--- Name: alerta alerta_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+-- Name: tipo_alerta_id_tipo_alerta_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.tipo_alerta_id_tipo_alerta_seq', 10, true);
+
+
+--
+-- Name: usuario_id_usuario_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.usuario_id_usuario_seq', 66, true);
+
+
+--
+-- Name: alerta alerta_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.alerta
@@ -5069,7 +4817,7 @@ ALTER TABLE ONLY public.alerta
 
 
 --
--- Name: aplicacion_instrumento aplicacion_instrumento_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+-- Name: aplicacion_instrumento aplicacion_instrumento_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.aplicacion_instrumento
@@ -5077,7 +4825,7 @@ ALTER TABLE ONLY public.aplicacion_instrumento
 
 
 --
--- Name: asignacion_terapeuta_paciente asignacion_terapeuta_paciente_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+-- Name: asignacion_terapeuta_paciente asignacion_terapeuta_paciente_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.asignacion_terapeuta_paciente
@@ -5085,7 +4833,7 @@ ALTER TABLE ONLY public.asignacion_terapeuta_paciente
 
 
 --
--- Name: auditoria auditoria_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+-- Name: auditoria auditoria_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.auditoria
@@ -5093,7 +4841,7 @@ ALTER TABLE ONLY public.auditoria
 
 
 --
--- Name: dimension_instrumento dimension_instrumento_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+-- Name: dimension_instrumento dimension_instrumento_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.dimension_instrumento
@@ -5101,7 +4849,7 @@ ALTER TABLE ONLY public.dimension_instrumento
 
 
 --
--- Name: especialidad especialidad_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+-- Name: especialidad especialidad_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.especialidad
@@ -5109,7 +4857,7 @@ ALTER TABLE ONLY public.especialidad
 
 
 --
--- Name: estado_asignacion estado_asignacion_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+-- Name: estado_asignacion estado_asignacion_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.estado_asignacion
@@ -5117,7 +4865,7 @@ ALTER TABLE ONLY public.estado_asignacion
 
 
 --
--- Name: estado_objetivo estado_objetivo_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+-- Name: estado_objetivo estado_objetivo_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.estado_objetivo
@@ -5125,7 +4873,7 @@ ALTER TABLE ONLY public.estado_objetivo
 
 
 --
--- Name: estado_paciente estado_paciente_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+-- Name: estado_paciente estado_paciente_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.estado_paciente
@@ -5133,7 +4881,7 @@ ALTER TABLE ONLY public.estado_paciente
 
 
 --
--- Name: estado_plan estado_plan_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+-- Name: estado_plan estado_plan_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.estado_plan
@@ -5141,7 +4889,7 @@ ALTER TABLE ONLY public.estado_plan
 
 
 --
--- Name: estado_sesion estado_sesion_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+-- Name: estado_sesion estado_sesion_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.estado_sesion
@@ -5149,7 +4897,7 @@ ALTER TABLE ONLY public.estado_sesion
 
 
 --
--- Name: estado_terapeuta estado_terapeuta_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+-- Name: estado_terapeuta estado_terapeuta_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.estado_terapeuta
@@ -5157,7 +4905,7 @@ ALTER TABLE ONLY public.estado_terapeuta
 
 
 --
--- Name: estado_usuario estado_usuario_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+-- Name: estado_usuario estado_usuario_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.estado_usuario
@@ -5165,7 +4913,7 @@ ALTER TABLE ONLY public.estado_usuario
 
 
 --
--- Name: historial_objetivo historial_objetivo_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+-- Name: historial_objetivo historial_objetivo_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.historial_objetivo
@@ -5173,7 +4921,7 @@ ALTER TABLE ONLY public.historial_objetivo
 
 
 --
--- Name: instrumento instrumento_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+-- Name: instrumento instrumento_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.instrumento
@@ -5181,7 +4929,7 @@ ALTER TABLE ONLY public.instrumento
 
 
 --
--- Name: modalidad_sesion modalidad_sesion_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+-- Name: modalidad_sesion modalidad_sesion_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.modalidad_sesion
@@ -5189,7 +4937,7 @@ ALTER TABLE ONLY public.modalidad_sesion
 
 
 --
--- Name: objetivo objetivo_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+-- Name: objetivo objetivo_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.objetivo
@@ -5197,7 +4945,7 @@ ALTER TABLE ONLY public.objetivo
 
 
 --
--- Name: paciente paciente_id_usuario_key; Type: CONSTRAINT; Schema: public; Owner: usuario
+-- Name: paciente paciente_id_usuario_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.paciente
@@ -5205,7 +4953,7 @@ ALTER TABLE ONLY public.paciente
 
 
 --
--- Name: paciente paciente_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+-- Name: paciente paciente_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.paciente
@@ -5213,7 +4961,7 @@ ALTER TABLE ONLY public.paciente
 
 
 --
--- Name: permiso permiso_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+-- Name: permiso permiso_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.permiso
@@ -5221,7 +4969,7 @@ ALTER TABLE ONLY public.permiso
 
 
 --
--- Name: plan_terapeutico plan_terapeutico_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+-- Name: plan_terapeutico plan_terapeutico_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.plan_terapeutico
@@ -5229,7 +4977,7 @@ ALTER TABLE ONLY public.plan_terapeutico
 
 
 --
--- Name: referencia_bitacora referencia_bitacora_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+-- Name: referencia_bitacora referencia_bitacora_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.referencia_bitacora
@@ -5237,7 +4985,7 @@ ALTER TABLE ONLY public.referencia_bitacora
 
 
 --
--- Name: referencia_resumen referencia_resumen_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+-- Name: referencia_resumen referencia_resumen_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.referencia_resumen
@@ -5245,7 +4993,7 @@ ALTER TABLE ONLY public.referencia_resumen
 
 
 --
--- Name: resultado_instrumento resultado_instrumento_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+-- Name: resultado_instrumento resultado_instrumento_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.resultado_instrumento
@@ -5253,7 +5001,7 @@ ALTER TABLE ONLY public.resultado_instrumento
 
 
 --
--- Name: rol_permiso rol_permiso_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+-- Name: rol_permiso rol_permiso_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.rol_permiso
@@ -5261,7 +5009,7 @@ ALTER TABLE ONLY public.rol_permiso
 
 
 --
--- Name: rol rol_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+-- Name: rol rol_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.rol
@@ -5269,7 +5017,7 @@ ALTER TABLE ONLY public.rol
 
 
 --
--- Name: sesion sesion_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+-- Name: sesion sesion_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.sesion
@@ -5277,7 +5025,7 @@ ALTER TABLE ONLY public.sesion
 
 
 --
--- Name: terapeuta terapeuta_cedula_profesional_key; Type: CONSTRAINT; Schema: public; Owner: usuario
+-- Name: terapeuta terapeuta_cedula_profesional_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.terapeuta
@@ -5285,7 +5033,7 @@ ALTER TABLE ONLY public.terapeuta
 
 
 --
--- Name: terapeuta_especialidad terapeuta_especialidad_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+-- Name: terapeuta_especialidad terapeuta_especialidad_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.terapeuta_especialidad
@@ -5293,7 +5041,7 @@ ALTER TABLE ONLY public.terapeuta_especialidad
 
 
 --
--- Name: terapeuta terapeuta_id_usuario_key; Type: CONSTRAINT; Schema: public; Owner: usuario
+-- Name: terapeuta terapeuta_id_usuario_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.terapeuta
@@ -5301,7 +5049,7 @@ ALTER TABLE ONLY public.terapeuta
 
 
 --
--- Name: terapeuta terapeuta_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+-- Name: terapeuta terapeuta_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.terapeuta
@@ -5309,7 +5057,7 @@ ALTER TABLE ONLY public.terapeuta
 
 
 --
--- Name: tipo_alerta tipo_alerta_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+-- Name: tipo_alerta tipo_alerta_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.tipo_alerta
@@ -5317,7 +5065,7 @@ ALTER TABLE ONLY public.tipo_alerta
 
 
 --
--- Name: usuario usuario_correo_key; Type: CONSTRAINT; Schema: public; Owner: usuario
+-- Name: usuario usuario_correo_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.usuario
@@ -5325,7 +5073,7 @@ ALTER TABLE ONLY public.usuario
 
 
 --
--- Name: usuario usuario_pkey; Type: CONSTRAINT; Schema: public; Owner: usuario
+-- Name: usuario usuario_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.usuario
@@ -5333,133 +5081,147 @@ ALTER TABLE ONLY public.usuario
 
 
 --
--- Name: idx_alerta_terapeuta_atendida; Type: INDEX; Schema: public; Owner: usuario
+-- Name: idx_alerta_terapeuta_atendida; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_alerta_terapeuta_atendida ON public.alerta USING btree (id_terapeuta, atendida);
 
 
 --
--- Name: idx_aplicacion_paciente_fecha; Type: INDEX; Schema: public; Owner: usuario
+-- Name: idx_aplicacion_paciente_fecha; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_aplicacion_paciente_fecha ON public.aplicacion_instrumento USING btree (id_paciente, fecha_respuesta DESC);
 
 
 --
--- Name: idx_asignacion_paciente_estado; Type: INDEX; Schema: public; Owner: usuario
+-- Name: idx_asignacion_paciente_estado; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_asignacion_paciente_estado ON public.asignacion_terapeuta_paciente USING btree (id_paciente, id_estado_asignacion);
 
 
 --
--- Name: idx_asignacion_terapeuta_estado; Type: INDEX; Schema: public; Owner: usuario
+-- Name: idx_asignacion_terapeuta_estado; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_asignacion_terapeuta_estado ON public.asignacion_terapeuta_paciente USING btree (id_terapeuta, id_estado_asignacion);
 
 
 --
--- Name: idx_auditoria_fecha_desc; Type: INDEX; Schema: public; Owner: usuario
+-- Name: idx_auditoria_fecha_desc; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_auditoria_fecha_desc ON public.auditoria USING btree (fecha_hora DESC);
 
 
 --
--- Name: idx_historial_objetivo_fecha; Type: INDEX; Schema: public; Owner: usuario
+-- Name: idx_historial_objetivo_fecha; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_historial_objetivo_fecha ON public.historial_objetivo USING btree (id_objetivo, fecha_registro DESC);
 
 
 --
--- Name: idx_resultado_aplicacion_dimension; Type: INDEX; Schema: public; Owner: usuario
+-- Name: idx_resultado_aplicacion_dimension; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_resultado_aplicacion_dimension ON public.resultado_instrumento USING btree (id_aplicacion, id_dimension);
 
 
 --
--- Name: idx_sesion_asignacion; Type: INDEX; Schema: public; Owner: usuario
+-- Name: idx_sesion_asignacion; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_sesion_asignacion ON public.sesion USING btree (id_asignacion);
 
 
 --
--- Name: idx_sesion_fecha_estado; Type: INDEX; Schema: public; Owner: usuario
+-- Name: idx_sesion_fecha_estado; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_sesion_fecha_estado ON public.sesion USING btree (fecha DESC, id_estado_sesion);
 
 
 --
--- Name: resultado_instrumento trg_alerta_riesgo_instrumento; Type: TRIGGER; Schema: public; Owner: usuario
+-- Name: resultado_instrumento trg_alerta_riesgo_instrumento; Type: TRIGGER; Schema: public; Owner: -
 --
 
 CREATE TRIGGER trg_alerta_riesgo_instrumento AFTER INSERT ON public.resultado_instrumento FOR EACH ROW EXECUTE FUNCTION public.fn_alerta_riesgo_instrumento();
 
 
 --
--- Name: asignacion_terapeuta_paciente trg_auditoria_asignacion; Type: TRIGGER; Schema: public; Owner: usuario
+-- Name: alerta trg_auditoria_alerta; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER trg_auditoria_alerta AFTER INSERT OR UPDATE ON public.alerta FOR EACH ROW EXECUTE FUNCTION public.fn_auditoria_clinica('Alertas', 'id_alerta');
+
+
+--
+-- Name: aplicacion_instrumento trg_auditoria_aplicacion_instrumento; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER trg_auditoria_aplicacion_instrumento AFTER INSERT OR UPDATE ON public.aplicacion_instrumento FOR EACH ROW EXECUTE FUNCTION public.fn_auditoria_clinica('Instrumentos', 'id_aplicacion');
+
+
+--
+-- Name: asignacion_terapeuta_paciente trg_auditoria_asignacion; Type: TRIGGER; Schema: public; Owner: -
 --
 
 CREATE TRIGGER trg_auditoria_asignacion AFTER INSERT OR UPDATE ON public.asignacion_terapeuta_paciente FOR EACH ROW EXECUTE FUNCTION public.fn_auditoria_clinica('Asignaciones', 'id_asignacion');
 
 
 --
--- Name: objetivo trg_auditoria_objetivo; Type: TRIGGER; Schema: public; Owner: usuario
+-- Name: objetivo trg_auditoria_objetivo; Type: TRIGGER; Schema: public; Owner: -
 --
 
 CREATE TRIGGER trg_auditoria_objetivo AFTER INSERT OR UPDATE ON public.objetivo FOR EACH ROW EXECUTE FUNCTION public.fn_auditoria_clinica('Objetivos', 'id_objetivo');
 
 
 --
--- Name: paciente trg_auditoria_paciente; Type: TRIGGER; Schema: public; Owner: usuario
+-- Name: paciente trg_auditoria_paciente; Type: TRIGGER; Schema: public; Owner: -
 --
 
 CREATE TRIGGER trg_auditoria_paciente AFTER INSERT OR UPDATE ON public.paciente FOR EACH ROW EXECUTE FUNCTION public.fn_auditoria_clinica('Pacientes', 'id_paciente');
 
 
 --
--- Name: plan_terapeutico trg_auditoria_plan_terapeutico; Type: TRIGGER; Schema: public; Owner: usuario
+-- Name: plan_terapeutico trg_auditoria_plan_terapeutico; Type: TRIGGER; Schema: public; Owner: -
 --
 
 CREATE TRIGGER trg_auditoria_plan_terapeutico AFTER INSERT OR UPDATE ON public.plan_terapeutico FOR EACH ROW EXECUTE FUNCTION public.fn_auditoria_clinica('Planes Terapéuticos', 'id_plan');
 
 
 --
--- Name: sesion trg_auditoria_sesion; Type: TRIGGER; Schema: public; Owner: usuario
+-- Name: sesion trg_auditoria_sesion; Type: TRIGGER; Schema: public; Owner: -
 --
 
 CREATE TRIGGER trg_auditoria_sesion AFTER INSERT OR UPDATE ON public.sesion FOR EACH ROW EXECUTE FUNCTION public.fn_auditoria_clinica('Sesiones', 'id_sesion');
 
 
 --
--- Name: terapeuta trg_auditoria_terapeuta; Type: TRIGGER; Schema: public; Owner: usuario
+-- Name: terapeuta trg_auditoria_terapeuta; Type: TRIGGER; Schema: public; Owner: -
 --
 
 CREATE TRIGGER trg_auditoria_terapeuta AFTER INSERT OR UPDATE ON public.terapeuta FOR EACH ROW EXECUTE FUNCTION public.fn_auditoria_clinica('Terapeutas', 'id_terapeuta');
 
 
 --
--- Name: historial_objetivo trg_progreso_reactivo_objetivo; Type: TRIGGER; Schema: public; Owner: usuario
+-- Name: historial_objetivo trg_progreso_reactivo_objetivo; Type: TRIGGER; Schema: public; Owner: -
 --
 
 CREATE TRIGGER trg_progreso_reactivo_objetivo AFTER INSERT ON public.historial_objetivo FOR EACH ROW EXECUTE FUNCTION public.fn_progreso_reactivo_objetivo();
 
 
 --
--- Name: sesion trg_validar_sesion_integridad; Type: TRIGGER; Schema: public; Owner: usuario
+-- Name: sesion trg_validar_sesion_integridad; Type: TRIGGER; Schema: public; Owner: -
 --
 
 CREATE TRIGGER trg_validar_sesion_integridad BEFORE INSERT OR UPDATE ON public.sesion FOR EACH ROW EXECUTE FUNCTION public.fn_validar_sesion_integridad();
 
 
 --
--- Name: alerta alerta_id_paciente_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+-- Name: alerta alerta_id_paciente_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.alerta
@@ -5467,7 +5229,7 @@ ALTER TABLE ONLY public.alerta
 
 
 --
--- Name: alerta alerta_id_terapeuta_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+-- Name: alerta alerta_id_terapeuta_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.alerta
@@ -5475,7 +5237,7 @@ ALTER TABLE ONLY public.alerta
 
 
 --
--- Name: alerta alerta_id_tipo_alerta_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+-- Name: alerta alerta_id_tipo_alerta_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.alerta
@@ -5483,7 +5245,7 @@ ALTER TABLE ONLY public.alerta
 
 
 --
--- Name: aplicacion_instrumento aplicacion_instrumento_id_instrumento_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+-- Name: aplicacion_instrumento aplicacion_instrumento_id_instrumento_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.aplicacion_instrumento
@@ -5491,7 +5253,7 @@ ALTER TABLE ONLY public.aplicacion_instrumento
 
 
 --
--- Name: aplicacion_instrumento aplicacion_instrumento_id_paciente_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+-- Name: aplicacion_instrumento aplicacion_instrumento_id_paciente_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.aplicacion_instrumento
@@ -5499,7 +5261,7 @@ ALTER TABLE ONLY public.aplicacion_instrumento
 
 
 --
--- Name: aplicacion_instrumento aplicacion_instrumento_id_terapeuta_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+-- Name: aplicacion_instrumento aplicacion_instrumento_id_terapeuta_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.aplicacion_instrumento
@@ -5507,7 +5269,7 @@ ALTER TABLE ONLY public.aplicacion_instrumento
 
 
 --
--- Name: asignacion_terapeuta_paciente asignacion_terapeuta_paciente_asignado_por_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+-- Name: asignacion_terapeuta_paciente asignacion_terapeuta_paciente_asignado_por_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.asignacion_terapeuta_paciente
@@ -5515,7 +5277,7 @@ ALTER TABLE ONLY public.asignacion_terapeuta_paciente
 
 
 --
--- Name: asignacion_terapeuta_paciente asignacion_terapeuta_paciente_id_estado_asignacion_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+-- Name: asignacion_terapeuta_paciente asignacion_terapeuta_paciente_id_estado_asignacion_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.asignacion_terapeuta_paciente
@@ -5523,7 +5285,7 @@ ALTER TABLE ONLY public.asignacion_terapeuta_paciente
 
 
 --
--- Name: asignacion_terapeuta_paciente asignacion_terapeuta_paciente_id_paciente_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+-- Name: asignacion_terapeuta_paciente asignacion_terapeuta_paciente_id_paciente_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.asignacion_terapeuta_paciente
@@ -5531,7 +5293,7 @@ ALTER TABLE ONLY public.asignacion_terapeuta_paciente
 
 
 --
--- Name: asignacion_terapeuta_paciente asignacion_terapeuta_paciente_id_terapeuta_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+-- Name: asignacion_terapeuta_paciente asignacion_terapeuta_paciente_id_terapeuta_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.asignacion_terapeuta_paciente
@@ -5539,7 +5301,7 @@ ALTER TABLE ONLY public.asignacion_terapeuta_paciente
 
 
 --
--- Name: auditoria auditoria_id_usuario_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+-- Name: auditoria auditoria_id_usuario_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.auditoria
@@ -5547,7 +5309,7 @@ ALTER TABLE ONLY public.auditoria
 
 
 --
--- Name: dimension_instrumento dimension_instrumento_id_instrumento_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+-- Name: dimension_instrumento dimension_instrumento_id_instrumento_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.dimension_instrumento
@@ -5555,7 +5317,7 @@ ALTER TABLE ONLY public.dimension_instrumento
 
 
 --
--- Name: historial_objetivo historial_objetivo_id_objetivo_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+-- Name: historial_objetivo historial_objetivo_id_objetivo_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.historial_objetivo
@@ -5563,7 +5325,7 @@ ALTER TABLE ONLY public.historial_objetivo
 
 
 --
--- Name: historial_objetivo historial_objetivo_registrado_por_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+-- Name: historial_objetivo historial_objetivo_registrado_por_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.historial_objetivo
@@ -5571,7 +5333,7 @@ ALTER TABLE ONLY public.historial_objetivo
 
 
 --
--- Name: objetivo objetivo_id_estado_objetivo_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+-- Name: objetivo objetivo_id_estado_objetivo_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.objetivo
@@ -5579,7 +5341,7 @@ ALTER TABLE ONLY public.objetivo
 
 
 --
--- Name: objetivo objetivo_id_plan_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+-- Name: objetivo objetivo_id_plan_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.objetivo
@@ -5587,7 +5349,7 @@ ALTER TABLE ONLY public.objetivo
 
 
 --
--- Name: paciente paciente_id_estado_paciente_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+-- Name: paciente paciente_id_estado_paciente_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.paciente
@@ -5595,7 +5357,7 @@ ALTER TABLE ONLY public.paciente
 
 
 --
--- Name: paciente paciente_id_usuario_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+-- Name: paciente paciente_id_usuario_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.paciente
@@ -5603,7 +5365,7 @@ ALTER TABLE ONLY public.paciente
 
 
 --
--- Name: plan_terapeutico plan_terapeutico_id_asignacion_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+-- Name: plan_terapeutico plan_terapeutico_id_asignacion_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.plan_terapeutico
@@ -5611,7 +5373,7 @@ ALTER TABLE ONLY public.plan_terapeutico
 
 
 --
--- Name: plan_terapeutico plan_terapeutico_id_estado_plan_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+-- Name: plan_terapeutico plan_terapeutico_id_estado_plan_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.plan_terapeutico
@@ -5619,7 +5381,7 @@ ALTER TABLE ONLY public.plan_terapeutico
 
 
 --
--- Name: referencia_bitacora referencia_bitacora_id_paciente_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+-- Name: referencia_bitacora referencia_bitacora_id_paciente_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.referencia_bitacora
@@ -5627,7 +5389,7 @@ ALTER TABLE ONLY public.referencia_bitacora
 
 
 --
--- Name: referencia_resumen referencia_resumen_id_sesion_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+-- Name: referencia_resumen referencia_resumen_id_sesion_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.referencia_resumen
@@ -5635,7 +5397,7 @@ ALTER TABLE ONLY public.referencia_resumen
 
 
 --
--- Name: resultado_instrumento resultado_instrumento_id_aplicacion_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+-- Name: resultado_instrumento resultado_instrumento_id_aplicacion_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.resultado_instrumento
@@ -5643,7 +5405,7 @@ ALTER TABLE ONLY public.resultado_instrumento
 
 
 --
--- Name: resultado_instrumento resultado_instrumento_id_dimension_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+-- Name: resultado_instrumento resultado_instrumento_id_dimension_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.resultado_instrumento
@@ -5651,7 +5413,7 @@ ALTER TABLE ONLY public.resultado_instrumento
 
 
 --
--- Name: rol_permiso rol_permiso_id_permiso_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+-- Name: rol_permiso rol_permiso_id_permiso_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.rol_permiso
@@ -5659,7 +5421,7 @@ ALTER TABLE ONLY public.rol_permiso
 
 
 --
--- Name: rol_permiso rol_permiso_id_rol_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+-- Name: rol_permiso rol_permiso_id_rol_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.rol_permiso
@@ -5667,7 +5429,7 @@ ALTER TABLE ONLY public.rol_permiso
 
 
 --
--- Name: sesion sesion_id_asignacion_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+-- Name: sesion sesion_id_asignacion_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.sesion
@@ -5675,7 +5437,7 @@ ALTER TABLE ONLY public.sesion
 
 
 --
--- Name: sesion sesion_id_estado_sesion_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+-- Name: sesion sesion_id_estado_sesion_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.sesion
@@ -5683,7 +5445,7 @@ ALTER TABLE ONLY public.sesion
 
 
 --
--- Name: sesion sesion_id_modalidad_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+-- Name: sesion sesion_id_modalidad_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.sesion
@@ -5691,7 +5453,7 @@ ALTER TABLE ONLY public.sesion
 
 
 --
--- Name: terapeuta_especialidad terapeuta_especialidad_id_especialidad_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+-- Name: terapeuta_especialidad terapeuta_especialidad_id_especialidad_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.terapeuta_especialidad
@@ -5699,7 +5461,7 @@ ALTER TABLE ONLY public.terapeuta_especialidad
 
 
 --
--- Name: terapeuta_especialidad terapeuta_especialidad_id_terapeuta_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+-- Name: terapeuta_especialidad terapeuta_especialidad_id_terapeuta_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.terapeuta_especialidad
@@ -5707,7 +5469,7 @@ ALTER TABLE ONLY public.terapeuta_especialidad
 
 
 --
--- Name: terapeuta terapeuta_id_estado_terapeuta_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+-- Name: terapeuta terapeuta_id_estado_terapeuta_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.terapeuta
@@ -5715,7 +5477,7 @@ ALTER TABLE ONLY public.terapeuta
 
 
 --
--- Name: terapeuta terapeuta_id_usuario_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+-- Name: terapeuta terapeuta_id_usuario_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.terapeuta
@@ -5723,7 +5485,7 @@ ALTER TABLE ONLY public.terapeuta
 
 
 --
--- Name: usuario usuario_id_estado_usuario_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+-- Name: usuario usuario_id_estado_usuario_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.usuario
@@ -5731,7 +5493,7 @@ ALTER TABLE ONLY public.usuario
 
 
 --
--- Name: usuario usuario_id_rol_fkey; Type: FK CONSTRAINT; Schema: public; Owner: usuario
+-- Name: usuario usuario_id_rol_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.usuario
@@ -5742,5 +5504,4 @@ ALTER TABLE ONLY public.usuario
 -- PostgreSQL database dump complete
 --
 
-\unrestrict pQRIxZT8tcY7aMrGDBbMfjwPKjfqMXzetVNxJa4fN0XrAIKQIt6vfM5cbvqxdO1
 

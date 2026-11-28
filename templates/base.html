@@ -33,8 +33,11 @@
                 <a href="{{ url_for('planes') }}">Mis Planes</a>
             {% endif %}
 
-            {% if rol in (1, 2) %}
+            {% if rol == 2 %}
                 <a href="{{ url_for('alertas') }}">Alertas</a>
+            {% endif %}
+
+            {% if rol in (1, 2) %}
                 <a href="{{ url_for('reportes') }}">Reportes</a>
             {% endif %}
 

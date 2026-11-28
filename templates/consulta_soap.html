@@ -32,6 +32,7 @@
 
     {% set ns = soap.get('nota_soap', {}) if soap else {} %}
     <form action="{{ url_for('consulta_sesion', id_sesion=sesion[0]) }}" method="POST" style="margin-top: 1.5rem;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="grupo-form">
             <label for="transcripcion_texto">1. Transcripción de la Consulta (texto o diálogo Terapeuta/Paciente):</label>
             <textarea id="transcripcion_texto" name="transcripcion_texto" rows="6"

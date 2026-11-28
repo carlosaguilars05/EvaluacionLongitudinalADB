@@ -90,15 +90,31 @@ def verificar_conexion_bd():
 
 
 def establecer_contexto_auditoria(cur):
-    """Configura usuario autenticado e IP de la petición para los triggers de auditoría."""
+    """Configura usuario autenticado e IP real del cliente (compatible con Nginx/ProxyFix)."""
+    forwarded_for = (request.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+    ip_cliente = forwarded_for or request.headers.get("X-Real-IP") or request.remote_addr or "127.0.0.1"
     cur.execute(
         "CALL sp_establecer_contexto_auditoria(%s, %s, NULL)",
-        (session.get("usuario_id"), request.remote_addr or "127.0.0.1"),
+        (session.get("usuario_id"), ip_cliente[:45]),
     )
 
 
+def generar_csrf_token():
+    """Genera y conserva un token CSRF por sesión para formularios POST (100% SSR Jinja2)."""
+    token = session.get("_csrf_token")
+    if not token:
+        token = secrets.token_hex(32)
+        session["_csrf_token"] = token
+    return token
+
+
+@app.context_processor
+def inyectar_utilidades_plantilla():
+    return {"csrf_token": generar_csrf_token}
+
+
 # ==============================================================================
-# 2. Seguridad y Control de Acceso (RBAC)
+# 2. Seguridad y Control de Acceso (RBAC + CSRF)
 # ==============================================================================
 def rol_requerido(*roles_permitidos):
     """Decorador RBAC: restringe el acceso a los roles autorizados (1=Admin, 2=Terapeuta, 3=Paciente)."""
@@ -118,10 +134,21 @@ def rol_requerido(*roles_permitidos):
 
 @app.before_request
 def proteger_rutas():
-    """Guardia global: exige sesión autenticada para toda ruta no pública."""
+    """Guardia global: exige sesión autenticada para toda ruta no pública y valida CSRF en POST."""
     rutas_publicas = ["login", "static"]
     if request.endpoint not in rutas_publicas and "usuario_id" not in session:
         return redirect(url_for("login"))
+
+    csrf_activo = app.config.get("CSRF_ENABLED", not app.config.get("TESTING", False))
+    if request.method == "POST" and csrf_activo:
+        token_sesion = session.get("_csrf_token") or ""
+        token_form = request.form.get("csrf_token") or ""
+        if not token_sesion or not token_form or not secrets.compare_digest(token_sesion, token_form):
+            return Response(
+                "Solicitud bloqueada por seguridad: token CSRF inválido o ausente.",
+                status=400,
+                mimetype="text/plain; charset=utf-8",
+            )
 
 
 # ==============================================================================
@@ -149,6 +176,7 @@ def login():
                     flash("Contraseña incorrecta.", "error")
                 else:
                     session.clear()
+                    session["_csrf_token"] = secrets.token_hex(32)
                     session["usuario_id"] = id_usuario
                     session["usuario_rol"] = id_rol
                     session["usuario_correo"] = correo
@@ -774,13 +802,14 @@ def consulta_sesion(id_sesion):
 
 
 # ==============================================================================
-# 9. Módulo de Alertas Clínicas (Roles 1 y 2 — Vista vw_alertas_activas vía SP)
+# 9. Módulo de Alertas Clínicas (Solo Terapeuta - Rol 2 — Vista vw_alertas_activas)
+#    NOTA DE PRIVACIDAD (R4): El Administrador (Rol 1) solo ve agregados sin PII
+#    en /tablero; no accede a alertas nominales ni cierra alertas clínicas.
 # ==============================================================================
 @app.route("/alertas")
-@rol_requerido(1, 2)
+@rol_requerido(2)
 def alertas():
-    rol = session.get("usuario_rol")
-    filtro_terapeuta = None if rol == 1 else session.get("terapeuta_id")
+    filtro_terapeuta = session.get("terapeuta_id")
 
     with conectar() as conexion:
         with conexion.cursor() as cur:
@@ -792,13 +821,13 @@ def alertas():
 
 
 @app.route("/alertas/atender/<int:id_alerta>", methods=["POST"])
-@rol_requerido(1, 2)
+@rol_requerido(2)
 def atender_alerta(id_alerta):
-    rol = session.get("usuario_rol")
-    filtro_terapeuta = None if rol == 1 else session.get("terapeuta_id")
+    filtro_terapeuta = session.get("terapeuta_id")
 
     with conectar() as conexion:
         with conexion.cursor() as cur:
+            establecer_contexto_auditoria(cur)
             cur.execute(
                 "CALL sp_atender_alerta(%s, %s, NULL, NULL)",
                 (id_alerta, filtro_terapeuta),
@@ -813,29 +842,27 @@ def atender_alerta(id_alerta):
 # ==============================================================================
 # 10. Módulo de Reportes Avanzados y Descargas (CSV / Excel / PDF — SPs + vw_*)
 # ==============================================================================
+def _vistas_permitidas_por_rol(rol):
+    """Define las vistas permitidas respetando privacidad clínica (R4)."""
+    if rol == 1:
+        return [
+            ("anonimizados", "Indicadores Anonimizados (SP Temporal)"),
+            ("ranking", "Ranking Terapeutas (SP Temporal)"),
+            ("directorio_pacientes", "Directorio Pacientes (vw_directorio_pacientes)"),
+            ("directorio_terapeutas", "Directorio Terapeutas (vw_directorio_terapeutas)"),
+        ], "anonimizados"
+    return [
+        ("evolucion", "Evolución Longitudinal (SP Temporal)"),
+        ("planes", "Avance de Mis Planes (SP Temporal)"),
+        ("progreso", "Progreso Clínico (vw_progreso_clinico)"),
+        ("instrumentos", "Resultados Escalas (vw_resultados_instrumentos)"),
+    ], "evolucion"
+
+
 def _obtener_datos_reporte(rol, vista_solicitada, incluir_auditoria=False):
     """Resuelve pestañas permitidas por rol y ejecuta el SP correspondiente (R1)."""
     filtro_terapeuta = None if rol == 1 else session.get("terapeuta_id")
-
-    if rol == 1:
-        vistas_permitidas = [
-            ("anonimizados", "Indicadores Anonimizados (SP Temporal)"),
-            ("ranking", "Ranking Terapeutas (SP Temporal)"),
-            ("planes", "Avance de Planes (SP Temporal)"),
-            ("directorio_pacientes", "Directorio Pacientes (vw_directorio_pacientes)"),
-            ("directorio_terapeutas", "Directorio Terapeutas (vw_directorio_terapeutas)"),
-            ("progreso", "Progreso Clínico (vw_progreso_clinico)"),
-            ("instrumentos", "Resultados Escalas (vw_resultados_instrumentos)"),
-        ]
-        vista_default = "anonimizados"
-    else:
-        vistas_permitidas = [
-            ("evolucion", "Evolución Longitudinal (SP Temporal)"),
-            ("planes", "Avance de Mis Planes (SP Temporal)"),
-            ("progreso", "Progreso Clínico (vw_progreso_clinico)"),
-            ("instrumentos", "Resultados Escalas (vw_resultados_instrumentos)"),
-        ]
-        vista_default = "evolucion"
+    vistas_permitidas, vista_default = _vistas_permitidas_por_rol(rol)
 
     claves_validas = {k for k, _ in vistas_permitidas}
     if incluir_auditoria and rol == 1:
@@ -920,8 +947,15 @@ def _obtener_datos_reporte(rol, vista_solicitada, incluir_auditoria=False):
 @rol_requerido(1, 2)
 def reportes():
     rol = session.get("usuario_rol")
+    vista_solicitada = request.args.get("vista")
+    vistas_rol, _ = _vistas_permitidas_por_rol(rol)
+    claves_rol = {k for k, _ in vistas_rol}
+    if vista_solicitada and vista_solicitada not in claves_rol:
+        flash("Acceso denegado: no cuentas con permisos para consultar ese reporte.", "error")
+        return redirect(url_for("reportes"))
+
     vistas_permitidas, vista_actual, _, fuente_bd, columnas, filas = _obtener_datos_reporte(
-        rol, request.args.get("vista")
+        rol, vista_solicitada
     )
     return render_template(
         "reportes.html",
@@ -942,8 +976,12 @@ def descargar_reporte(vista, formato):
         return redirect(url_for("reportes"))
 
     rol = session.get("usuario_rol")
-    if vista == "auditoria" and rol != 1:
-        flash("Acceso denegado: la auditoría es exclusiva del Administrador.", "error")
+    vistas_rol, _ = _vistas_permitidas_por_rol(rol)
+    claves_descarga = {k for k, _ in vistas_rol}
+    if rol == 1:
+        claves_descarga.add("auditoria")
+    if vista not in claves_descarga:
+        flash("Acceso denegado: no cuentas con permisos para descargar este reporte.", "error")
         return redirect(url_for("reportes"))
 
     _, vista_real, titulo, fuente_bd, columnas, filas = _obtener_datos_reporte(
@@ -1215,6 +1253,7 @@ def asignar_instrumento():
 
     with conectar() as conexion:
         with conexion.cursor() as cur:
+            establecer_contexto_auditoria(cur)
             cur.execute(
                 "CALL sp_asignar_instrumento(%s, %s, %s, NULL, NULL)",
                 (id_instrumento, id_paciente, session.get("terapeuta_id")),
@@ -1298,21 +1337,34 @@ def responder_instrumento(id_aplicacion):
                 "respuesta_abierta": respuesta_abierta,
             }
 
+            with conexion.cursor() as cur:
+                establecer_contexto_auditoria(cur)
+
             mongo_id, msg_coord = mongo_db.guardar_respuesta_instrumento_coordinada(
-                conexion, id_aplicacion, doc_respuesta
+                conexion, id_aplicacion, doc_respuesta, hacer_commit=False
             )
             if not mongo_id:
                 flash(msg_coord, "error")
                 return redirect(url_for("instrumentos"))
 
-            # Guardar puntuaciones numéricas por dimensión en PostgreSQL (dispara trigger de alerta si >= 15)
-            with conexion.cursor() as cur:
-                for dim in puntuaciones_dim:
-                    cur.execute(
-                        "CALL sp_registrar_resultado_dimension(%s, %s, %s, NULL, NULL)",
-                        (id_aplicacion, dim["id_dimension_pg"], dim["puntuacion"]),
-                    )
-            conexion.commit()
+            # Guardar puntuaciones numéricas por dimensión en la MISMA transacción atómica PG
+            # (dispara trg_alerta_riesgo_instrumento si >= 15 y compensa MongoDB ante cualquier error)
+            try:
+                with conexion.cursor() as cur:
+                    for dim in puntuaciones_dim:
+                        cur.execute(
+                            "CALL sp_registrar_resultado_dimension(%s, %s, %s, NULL, NULL)",
+                            (id_aplicacion, dim["id_dimension_pg"], dim["puntuacion"]),
+                        )
+                        id_res, msg_dim = cur.fetchone()
+                        if id_res is None:
+                            raise RuntimeError(msg_dim or "Error al registrar resultado numérico por dimensión.")
+                conexion.commit()
+            except Exception as exc:
+                conexion.rollback()
+                mongo_db.eliminar_documento_mongo(mongo_db.COLECCION_CUESTIONARIOS, mongo_id)
+                flash(f"No se pudieron registrar las puntuaciones (operación compensada): {exc}", "error")
+                return redirect(url_for("instrumentos"))
 
             flash("¡Gracias! Tus respuestas se guardaron correctamente y ya están disponibles para tu terapeuta.", "success")
             return redirect(url_for("detalle_instrumento", id_aplicacion=id_aplicacion))

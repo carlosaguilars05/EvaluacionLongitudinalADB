@@ -187,6 +187,14 @@ def guardar_resumen_soap_coordinado(
 
     if existente:
         nueva_version = int(existente.get("version_actual", 1)) + 1
+        doc_previo = {
+            "transcripcion_texto": existente.get("transcripcion_texto", ""),
+            "nota_soap": existente.get("nota_soap"),
+            "resumen_automatico_simulado": existente.get("resumen_automatico_simulado", ""),
+            "palabras_clave": list(existente.get("palabras_clave") or []),
+            "version_actual": existente.get("version_actual", 1),
+            "actualizado_en": existente.get("actualizado_en", ahora),
+        }
         snapshot_previo = {
             "nota_soap": existente.get("nota_soap"),
             "resumen_automatico_simulado": existente.get("resumen_automatico_simulado"),
@@ -211,6 +219,7 @@ def guardar_resumen_soap_coordinado(
         fue_nuevo = False
     else:
         nueva_version = 1
+        doc_previo = None
         snapshot_previo = None
         doc_nuevo = {
             "id_sesion_pg": int(id_sesion),
@@ -258,6 +267,8 @@ def guardar_resumen_soap_coordinado(
             db[COLECCION_HISTORIAL].delete_one({"_id": res_hist.inserted_id})
             if fue_nuevo:
                 db[COLECCION_RESUMENES].delete_one({"_id": mongo_oid})
+            elif doc_previo is not None:
+                db[COLECCION_RESUMENES].update_one({"_id": mongo_oid}, {"$set": doc_previo})
             return None, None, msg or "Error al registrar referencia de resumen; compensado."
         conn_pg.commit()
         return mongo_id, id_ref, msg
@@ -266,17 +277,28 @@ def guardar_resumen_soap_coordinado(
         db[COLECCION_HISTORIAL].delete_one({"_id": res_hist.inserted_id})
         if fue_nuevo:
             db[COLECCION_RESUMENES].delete_one({"_id": mongo_oid})
+        elif doc_previo is not None:
+            db[COLECCION_RESUMENES].update_one({"_id": mongo_oid}, {"$set": doc_previo})
         return None, None, f"Fallo coordinado SOAP PG-MongoDB (compensado): {exc}"
+
+
+def eliminar_documento_mongo(coleccion: str, id_hex: str) -> None:
+    """Elimina un documento por ObjectId como acción de compensación ante fallo en PostgreSQL."""
+    if coleccion in COLECCIONES_REQUERIDAS and ObjectId.is_valid(id_hex):
+        obtener_bd_mongo()[coleccion].delete_one({"_id": ObjectId(id_hex)})
 
 
 def guardar_respuesta_instrumento_coordinada(
     conn_pg: Any,
     id_aplicacion: int,
     doc_respuesta: Dict[str, Any],
+    hacer_commit: bool = True,
 ) -> Tuple[Optional[str], str]:
     """
     Guarda la respuesta completa del instrumento en `cuestionarios_instrumentos`
     y vincula `id_documento_mongo` en PostgreSQL vía `sp_vincular_documento_aplicacion`.
+    Con `hacer_commit=False`, permite encadenar los resultados numéricos por dimensión
+    dentro de una única transacción atómica en PostgreSQL antes del commit final.
     """
     db = obtener_bd_mongo()
     payload = dict(doc_respuesta)
@@ -294,7 +316,12 @@ def guardar_respuesta_instrumento_coordinada(
                 (int(id_aplicacion), mongo_id),
             )
             (msg,) = cur.fetchone()
-        conn_pg.commit()
+        if not msg or msg.lower().startswith(("error", "no se encontró")):
+            conn_pg.rollback()
+            db[COLECCION_CUESTIONARIOS].delete_one({"_id": res_ins.inserted_id})
+            return None, msg or "No se pudo vincular el documento en PostgreSQL; compensado."
+        if hacer_commit:
+            conn_pg.commit()
         return mongo_id, msg
     except Exception as exc:
         conn_pg.rollback()

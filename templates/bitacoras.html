@@ -36,6 +36,7 @@
     <div class="tarjeta-clinica" style="border-left-color: #10b981;">
         <h2 style="color: #065f46; font-size: 1.15rem; margin-bottom: 0.9rem;">+ Registrar Nueva Entrada Emocional</h2>
         <form action="{{ url_for('nueva_bitacora') }}" method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="fila-form">
                 <div class="grupo-form">
                     <label for="estado_animo">Estado de Ánimo Principal:</label>

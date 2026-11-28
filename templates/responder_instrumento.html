@@ -20,6 +20,7 @@
     </div>
 
     <form action="{{ url_for('responder_instrumento', id_aplicacion=aplicacion[0]) }}" method="POST" style="margin-top: 1.5rem;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         {% set etiquetas = plantilla.get('escala', {}).get('etiquetas', []) %}
         {% for preg in plantilla.get('preguntas', []) %}
             <div class="tarjeta-clinica" style="margin-top: 0.9rem;">

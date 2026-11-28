@@ -55,9 +55,19 @@ try {
         $env:PGPASSWORD = $cfg.DB_PASSWORD
     }
     Write-Host "Exportando `"$($cfg.DB_NAME)`" desde $($cfg.DB_HOST):$($cfg.DB_PORT) -> $OutputFile ..." -ForegroundColor Cyan
-    & $pgDump -h $cfg.DB_HOST -p $cfg.DB_PORT -U $cfg.DB_USER -d $cfg.DB_NAME --encoding=UTF8 -f $OutputFile
+    & $pgDump -h $cfg.DB_HOST -p $cfg.DB_PORT -U $cfg.DB_USER -d $cfg.DB_NAME --no-owner --no-privileges --encoding=UTF8 -f $OutputFile
     if ($LASTEXITCODE -ne 0) { throw "Falló pg_dump." }
-    Write-Host "Respaldo actualizado correctamente en $OutputFile" -ForegroundColor Green
+
+    # Limpiar directivas exclusivas de PG 17.6+ (\restrict, \unrestrict, transaction_timeout)
+    # para compatibilidad garantizada con psql 15/16/17 (Ubuntu 24.04 / Cloud SQL / ubiquitous).
+    $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+    $rawLines = [System.IO.File]::ReadAllLines($OutputFile, $utf8NoBom)
+    $cleanLines = @($rawLines | Where-Object {
+        $_ -notmatch '^\\(un)?restrict\b' -and $_ -notmatch '^SET\s+transaction_timeout\s*='
+    })
+    [System.IO.File]::WriteAllLines($OutputFile, [string[]]$cleanLines, $utf8NoBom)
+
+    Write-Host "Respaldo portable actualizado correctamente en $OutputFile (sin OWNER rígido ni \restrict)." -ForegroundColor Green
 }
 finally {
     $env:PGPASSWORD = $prevPgPass

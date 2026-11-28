@@ -9,9 +9,9 @@
 
 ## Arquitectura de Despliegue Objetivo
 
-1. **Google Cloud SQL for PostgreSQL (PG 17):** Base relacional `"BD"` en 3FN (30 tablas, 8 vistas `vw_*`, 78 Stored Procedures `sp_*`, 9 triggers `trg_*`).
+1. **Google Cloud SQL for PostgreSQL (PG 17):** Base relacional `"BD"` en 3FN (30 tablas, 8 vistas `vw_*`, 78 Stored Procedures `sp_*`, 11 triggers `trg_*`).
 2. **MongoDB Atlas (Cluster0 en región GCP):** Base documental `clinica_salud_mental` con las 4 colecciones clínicas flexibles (`cuestionarios_instrumentos`, `bitacoras_emocionales`, `resumenes_sesion_soap`, `historial_ediciones_clinicas`).
-3. **Google Compute Engine (VM Ubuntu 24.04 LTS):** Aplicación Flask + Jinja2 ejecutada con `gunicorn` (`wsgi:application`) bajo `systemd`, detrás de `nginx` como *reverse proxy* en el puerto HTTP `80` (y HTTPS opcional con Certbot).
+3. **Google Compute Engine (VM Ubuntu 24.04 LTS):** Aplicación Flask + Jinja2 ejecutada con `gunicorn` (`wsgi:application`, envuelta con `ProxyFix` de Werkzeug) bajo `systemd`, detrás de `nginx` como *reverse proxy* en el puerto HTTP `80` (y HTTPS opcional con Certbot).
 4. **Publicación Académica (`ubiquitous.udem.edu`):** Despliegue espejo o portal con enlaces oficiales al repositorio y servidor público.
 
 > **Seguridad obligatoria (R4):** Ningún secreto (`.env`, contraseñas de BD, `MONGO_URI` ni `FLASK_SECRET_KEY`) debe subirse a Git. Todas las variables se configuran exclusivamente en el servidor destino.
@@ -64,7 +64,7 @@ gcloud sql instances describe "$INSTANCE_NAME" --format="value(connectionName)"
 sudo mkdir -p /cloudsql && sudo chown $USER:$USER /cloudsql
 cloud-sql-proxy --unix-socket /cloudsql "$CONNECTION_NAME" &
 
-# Importar el respaldo oficial (contiene 30 tablas, 8 vistas, 78 SPs y 9 triggers)
+# Importar el respaldo portable oficial (sin OWNER rígido ni \restrict; compatible con psql 15/16/17)
 PGPASSWORD="CAMBIA_ESTA_CONTRASENA_FUERTE" psql \
   -h /cloudsql/"$CONNECTION_NAME" \
   -U usuario \
@@ -141,6 +141,7 @@ Ejemplo de `.env` en producción:
 
 ```env
 FLASK_SECRET_KEY=<genera con: python3 -c "import secrets; print(secrets.token_hex(32))">
+ETL_ANON_SALT=<genera con: python3 -c "import secrets; print(secrets.token_hex(16))">
 FLASK_DEBUG=false
 FLASK_HOST=127.0.0.1
 FLASK_PORT=8000
@@ -281,4 +282,25 @@ Según las credenciales institucionales asignadas por la materia en `ubiquitous.
 - [ ] Dashboard Admin (`/`) muestra métricas activas de Cloud SQL y estado **Conectado** en las 4 colecciones de MongoDB Atlas.
 - [ ] Tablero Ejecutivo (`/tablero`), Seguimiento Longitudinal (`/seguimiento/33`) y Bitácora (`/bitacoras`) renderizan todas las gráficas Highcharts sin errores de consola.
 - [ ] Descargas de reportes (CSV, Excel, PDF) y ejecución de Pipeline ETL (`/etl/ejecutar`) funcionan y descargan correctamente.
-- [ ] Auditoría (`/auditoria`) registra la IP real del cliente gracias a `X-Real-IP` / `X-Forwarded-For`.
+- [ ] Auditoría (`/auditoria`) registra la IP real del cliente gracias a `ProxyFix` + `X-Real-IP` / `X-Forwarded-For`.
+- [ ] El Administrador (`admin@clinica.com`) visualiza `/tablero` y `/reportes` anonimizados y queda bloqueado (`302`) en `/alertas`, `/reportes?vista=progreso`, `/reportes?vista=instrumentos` y `/bitacoras`.
+
+---
+
+## Paso 5 — Cierre de Evidencias de Nube y Empaquetado Final (Fase 7)
+
+Una vez verificada la aplicación pública en Google Cloud Platform y `ubiquitous.udem.edu`:
+
+1. Toma dos capturas de pantalla:
+   - `gcp_consola.png`: Google Cloud Console mostrando Cloud SQL + Compute Engine activos.
+   - `gcp_app_publica.png`: Navegador abriendo la aplicación pública en `/tablero` o `/`.
+2. Incrusta ambas capturas en la Sección 21.3 del documento editable `.docx` (sin añadir URLs externas):
+   ```powershell
+   python scripts/insertar_capturas_gcp_docx.py ruta\gcp_consola.png ruta\gcp_app_publica.png
+   ```
+3. Regenera los archivos comprimidos limpios de entrega final:
+   ```powershell
+   .\scripts\empaquetar_entrega.ps1
+   .\scripts\empaquetar_entrega.ps1 -SoloEsenciales
+   ```
+4. En el comentario de entrega individual de Blackboard (los 3 integrantes), pega las URLs activas de: repositorio GitHub, servidor público en GCP, publicación en `ubiquitous.udem.edu` y video demostrativo en YouTube (`<= 10 min`).

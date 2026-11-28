@@ -30,7 +30,7 @@ DOMINIO_TABLAS: Dict[str, Tuple[str, str]] = {
     "rol_permiso": ("Seguridad y RBAC", "Tabla puente N:M entre roles y permisos autorizados."),
     "estado_usuario": ("Seguridad y RBAC", "Catálogo de estados de cuenta (1=Activo, 2=Inactivo)."),
     "usuario": ("Seguridad y RBAC", "Credenciales de acceso (correo único y hash Werkzeug), rol y último acceso."),
-    "auditoria": ("Seguridad y Auditoría", "Bitácora inmutable alimentada por 6 triggers (usuario, IP, tabla, acción, fecha)."),
+    "auditoria": ("Seguridad y Auditoría", "Bitácora inmutable alimentada por 8 triggers (usuario, IP, tabla, acción, fecha)."),
     "estado_paciente": ("Directorio Clínico", "Catálogo de estados del paciente (1=Activo, 2=Baja Lógica, 3=En Pausa)."),
     "paciente": ("Directorio Clínico", "Datos demográficos y estatus lógico del paciente (relación 1:1 con usuario)."),
     "estado_terapeuta": ("Directorio Clínico", "Catálogo de estados del terapeuta (1=Activo, 2=Vacaciones, 3=Baja)."),
@@ -47,7 +47,7 @@ DOMINIO_TABLAS: Dict[str, Tuple[str, str]] = {
     "estado_objetivo": ("Seguimiento Terapéutico", "Catálogo de estados de objetivo (1=Pendiente, 2=Logrado)."),
     "objetivo": ("Seguimiento Terapéutico", "Metas terapéuticas concretas pertenecientes a un plan terapéutico."),
     "historial_objetivo": ("Seguimiento Terapéutico", "Registro longitudinal de porcentaje de avance; al llegar a 100% dispara trigger reactivo."),
-    "instrumento": ("Evaluación Psicométrica", "Catálogo de instrumentos simulados (PHQ-9, GAD-7, PSS-10, WHO-5)."),
+    "instrumento": ("Evaluación Psicométrica", "Catálogo de 10 instrumentos psicométricos simulados (PHQ-9, GAD-7, PSS-10, WHO-5, BDI-II, BAI, ISI, DASS-21, Rosenberg, MBI-SS)."),
     "dimension_instrumento": ("Evaluación Psicométrica", "Dimensiones o subescalas evaluadas por cada instrumento psicométrico."),
     "aplicacion_instrumento": ("Evaluación Psicométrica", "Instancia de aplicación asignada a un paciente con puente `id_documento_mongo`."),
     "resultado_instrumento": ("Evaluación Psicométrica", "Puntuación numérica por dimensión; puntuaciones >= 15 disparan alerta automática."),
@@ -457,7 +457,7 @@ def generar_excel() -> Path:
     _estilizar_tabla(
         ws6,
         f"Inventario de Programación Avanzada PostgreSQL ({len(vistas)} Vistas, {len(triggers)} Triggers, {len(sps)} SPs)",
-        "Incluye los 5 SPs con tablas temporales, 6 triggers de auditoría y 3 triggers reactivos/de integridad.",
+        f"Incluye los {sum(1 for _, t in sps if t)} SPs con tablas temporales, {sum(1 for t, _ in triggers if 'auditoria' in t)} triggers de auditoría y {sum(1 for t, _ in triggers if 'auditoria' not in t)} triggers reactivos/de integridad.",
         ["Tipo de Objeto", "Nombre", "Alcance / Tabla", "Descripción / Clasificación"],
         filas_obj,
     )

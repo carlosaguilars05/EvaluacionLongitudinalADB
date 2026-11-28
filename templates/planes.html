@@ -14,6 +14,7 @@
     <div class="tarjeta-clinica">
         <h2 style="color: #1e3a8a; font-size: 1.1rem; margin-bottom: 0.85rem;">+ Crear Nuevo Plan Terapéutico</h2>
         <form action="{{ url_for('crear_plan') }}" method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="fila-form">
                 <div class="grupo-form">
                     <label for="id_asignacion">Paciente Asignado:</label>

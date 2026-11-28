@@ -1,6 +1,6 @@
 -- ============================================================================
 -- Fase 3 (03): Triggers de Auditoría (>= 1 por entidad crítica) +
--- Triggers de Integridad y Lógica Reactiva (Total: 9 triggers en PostgreSQL)
+-- Triggers de Integridad y Lógica Reactiva (Total: 11 triggers en PostgreSQL)
 -- Sistema de Gestión Clínica (Equipo 01)
 -- ============================================================================
 
@@ -104,6 +104,20 @@ CREATE TRIGGER trg_auditoria_objetivo
     FOR EACH ROW
     EXECUTE FUNCTION public.fn_auditoria_clinica('Objetivos', 'id_objetivo');
 
+-- Trigger 10: Auditoría de Aplicaciones de Instrumentos Psicométricos
+DROP TRIGGER IF EXISTS trg_auditoria_aplicacion_instrumento ON public.aplicacion_instrumento;
+CREATE TRIGGER trg_auditoria_aplicacion_instrumento
+    AFTER INSERT OR UPDATE ON public.aplicacion_instrumento
+    FOR EACH ROW
+    EXECUTE FUNCTION public.fn_auditoria_clinica('Instrumentos', 'id_aplicacion');
+
+-- Trigger 11: Auditoría de Alertas Clínicas
+DROP TRIGGER IF EXISTS trg_auditoria_alerta ON public.alerta;
+CREATE TRIGGER trg_auditoria_alerta
+    AFTER INSERT OR UPDATE ON public.alerta
+    FOR EACH ROW
+    EXECUTE FUNCTION public.fn_auditoria_clinica('Alertas', 'id_alerta');
+
 -- ----------------------------------------------------------------------------
 -- B. Trigger 7 (Integridad): Validar horario y anti-empalme a nivel BD en sesion
 -- ----------------------------------------------------------------------------
@@ -136,6 +150,9 @@ BEGIN
     END IF;
 
     IF NEW.id_estado_sesion = 1 THEN
+        -- Serializar reservas concurrentes del mismo terapeuta y fecha bajo READ COMMITTED
+        PERFORM pg_advisory_xact_lock(v_id_terapeuta, (NEW.fecha - DATE '2000-01-01'));
+
         SELECT COUNT(*) INTO v_conflictos
         FROM public.sesion s
         JOIN public.asignacion_terapeuta_paciente a ON s.id_asignacion = a.id_asignacion

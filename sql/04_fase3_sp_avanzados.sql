@@ -181,14 +181,11 @@ BEGIN
             ORDER BY paciente ASC, objetivo_terapeutico ASC;
     ELSE
         OPEN p_cursor FOR
-            SELECT DISTINCT v.paciente, v.objetivo_terapeutico, v.estado_objetivo,
+            SELECT v.paciente, v.objetivo_terapeutico, v.estado_objetivo,
                    COALESCE(v.avance_actual, 0.00) AS avance_actual,
                    v.ultima_actualizacion, COALESCE(v.comentario, 'Sin comentarios') AS comentario
             FROM public.vw_progreso_clinico v
-            JOIN public.objetivo o ON o.nombre = v.objetivo_terapeutico
-            JOIN public.plan_terapeutico pt ON o.id_plan = pt.id_plan
-            JOIN public.asignacion_terapeuta_paciente a ON pt.id_asignacion = a.id_asignacion
-            WHERE a.id_terapeuta = p_id_terapeuta
+            WHERE v.id_terapeuta = p_id_terapeuta
             ORDER BY v.paciente ASC, v.objetivo_terapeutico ASC;
     END IF;
 

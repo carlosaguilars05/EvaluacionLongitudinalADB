@@ -56,6 +56,9 @@ CSV_FILENAME = "dataset_clinico_anonimizado.csv"
 XLSX_FILENAME = "analisis_longitudinal_etl.xlsx"
 JSON_FILENAME = "resumen_etl.json"
 
+ESTADOS_POSITIVOS = {"tranquilo", "motivado", "calma", "feliz", "alegre"}
+ESTADOS_DISFORICOS = {"ansioso", "estresado", "triste", "cansado", "irritable"}
+
 
 def conectar_pg():
     host = os.environ.get("DB_HOST", "localhost")
@@ -72,9 +75,25 @@ def conectar_pg():
 
 
 def pseudonimizar_id(id_paciente: int) -> str:
-    salt = os.environ.get("FLASK_SECRET_KEY", "clinica-equipo01-etl")[:16]
+    """Genera pseudónimo estable SHA-256 usando sal dedicada ETL_ANON_SALT (desacoplada de sesiones)."""
+    salt = os.environ.get("ETL_ANON_SALT", "clinica-equipo01-salt-longitudinal-v1")
     digest = hashlib.sha256(f"{salt}:{id_paciente}".encode("utf-8")).hexdigest()[:8].upper()
     return f"PAC-{digest}"
+
+
+def calcular_malestar_ajustado(estado_animo: str, intensidad: int) -> float:
+    """
+    Normaliza la intensidad emocional por valencia afectiva (1-10):
+      - En estados disfóricos (Ansioso, Estresado, Triste, Cansado, Irritable): mayor intensidad = mayor malestar.
+      - En estados positivos (Tranquilo, Motivado): alta intensidad refleja bienestar (malestar inverso acotado).
+      - En Neutral: se acota a rango moderado-bajo (<= 5).
+    """
+    clave = (estado_animo or "").strip().lower()
+    if clave in ESTADOS_DISFORICOS:
+        return float(intensidad)
+    if clave in ESTADOS_POSITIVOS:
+        return float(min(intensidad, max(1, 11 - intensidad)))
+    return float(min(5, intensidad))
 
 
 def clasificar_cohorte_etaria(edad: Optional[int]) -> str:
@@ -140,6 +159,7 @@ def transformar_datos(crudos: Dict[str, Any]) -> Dict[str, Any]:
     bitacoras_por_pac: Dict[int, List[Dict[str, Any]]] = {}
     pares_sueno: List[float] = []
     pares_intensidad: List[float] = []
+    pares_malestar: List[float] = []
     conteo_emociones_global: Counter = Counter()
 
     for b in crudos["bitacoras_mongo"]:
@@ -166,12 +186,14 @@ def transformar_datos(crudos: Dict[str, Any]) -> Dict[str, Any]:
         intensidad_limpia = max(1, min(10, int(intensidad)))
         energia_limpia = max(1, min(10, int(energia)))
         sueno_limpio = max(0.0, min(24.0, float(sueno)))
+        malestar_ajustado = calcular_malestar_ajustado(emocion, intensidad_limpia)
         fecha = b.get("fecha_registro")
         fecha_iso = fecha.isoformat() if isinstance(fecha, datetime) else str(fecha or "")
 
         registro_limpio = {
             "fecha_iso": fecha_iso,
             "intensidad": intensidad_limpia,
+            "malestar": malestar_ajustado,
             "energia": energia_limpia,
             "sueno_horas": sueno_limpio,
             "estado_animo": emocion,
@@ -179,6 +201,7 @@ def transformar_datos(crudos: Dict[str, Any]) -> Dict[str, Any]:
         bitacoras_por_pac.setdefault(int(id_p), []).append(registro_limpio)
         pares_sueno.append(sueno_limpio)
         pares_intensidad.append(float(intensidad_limpia))
+        pares_malestar.append(malestar_ajustado)
         conteo_emociones_global[emocion] += 1
 
     # Ordenar series cronológicas por paciente
@@ -188,6 +211,8 @@ def transformar_datos(crudos: Dict[str, Any]) -> Dict[str, Any]:
     dataset_anon: List[Dict[str, Any]] = []
     adherencias: List[float] = []
     puntajes_validos: List[float] = []
+    sueno_por_paciente: List[float] = []
+    malestar_por_paciente: List[float] = []
     riesgo_conteo: Counter = Counter()
 
     for fila in crudos["pacientes_pg"]:
@@ -214,8 +239,12 @@ def transformar_datos(crudos: Dict[str, Any]) -> Dict[str, Any]:
         b_lista = bitacoras_por_pac.get(int(id_pac), [])
         n_bitacoras = len(b_lista)
         prom_intensidad = round(mean([x["intensidad"] for x in b_lista]), 2) if b_lista else None
+        prom_malestar = round(mean([x["malestar"] for x in b_lista]), 2) if b_lista else None
         prom_energia = round(mean([x["energia"] for x in b_lista]), 2) if b_lista else None
         prom_sueno = round(mean([x["sueno_horas"] for x in b_lista]), 2) if b_lista else None
+        if prom_sueno is not None and prom_malestar is not None:
+            sueno_por_paciente.append(prom_sueno)
+            malestar_por_paciente.append(prom_malestar)
         delta_intensidad = (
             round(b_lista[-1]["intensidad"] - b_lista[0]["intensidad"], 2)
             if len(b_lista) >= 2
@@ -227,10 +256,10 @@ def transformar_datos(crudos: Dict[str, Any]) -> Dict[str, Any]:
             else "Sin registros"
         )
 
-        # Clasificación de riesgo compuesto (escala psicométrica + intensidad emocional)
-        if (prom_escala is not None and prom_escala >= 15.0) or (prom_intensidad is not None and prom_intensidad >= 8.0):
+        # Clasificación de riesgo compuesto usando malestar ajustado por valencia afectiva
+        if (prom_escala is not None and prom_escala >= 15.0) or (prom_malestar is not None and prom_malestar >= 8.0):
             nivel_riesgo = "Alto"
-        elif (prom_escala is not None and prom_escala >= 10.0) or (prom_intensidad is not None and prom_intensidad >= 6.0):
+        elif (prom_escala is not None and prom_escala >= 10.0) or (prom_malestar is not None and prom_malestar >= 6.0):
             nivel_riesgo = "Moderado"
         else:
             nivel_riesgo = "Estable"
@@ -252,6 +281,7 @@ def transformar_datos(crudos: Dict[str, Any]) -> Dict[str, Any]:
                 "promedio_instrumentos": prom_escala if prom_escala is not None else "",
                 "entradas_bitacora": n_bitacoras,
                 "promedio_intensidad_emocional": prom_intensidad if prom_intensidad is not None else "",
+                "promedio_malestar_ajustado": prom_malestar if prom_malestar is not None else "",
                 "delta_intensidad_emocional": delta_intensidad if delta_intensidad is not None else "",
                 "promedio_energia": prom_energia if prom_energia is not None else "",
                 "promedio_sueno_horas": prom_sueno if prom_sueno is not None else "",
@@ -260,7 +290,8 @@ def transformar_datos(crudos: Dict[str, Any]) -> Dict[str, Any]:
             }
         )
 
-    corr_sueno_intensidad = correlacion_pearson(pares_sueno, pares_intensidad)
+    corr_sueno_intensidad = correlacion_pearson(pares_sueno, pares_malestar)
+    corr_inter_paciente = correlacion_pearson(sueno_por_paciente, malestar_por_paciente)
 
     resumen = {
         "fecha_ejecucion_utc": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
@@ -274,15 +305,17 @@ def transformar_datos(crudos: Dict[str, Any]) -> Dict[str, Any]:
         "preprocesamiento": {
             "nulos_imputados": nulos_imputados,
             "campos_pii_eliminados": ["nombre", "apellido_paterno", "apellido_materno", "correo", "telefono", "notas_libres"],
-            "tecnica_anonimizacion": "Pseudonimización SHA-256 + agregación por cohorte etaria",
+            "tecnica_anonimizacion": "Pseudonimización SHA-256 con sal dedicada (ETL_ANON_SALT) + agregación por cohorte etaria",
         },
         "analisis_estadistico": {
             "tasa_adherencia_promedio_pct": round(mean(adherencias), 2) if adherencias else 0.0,
             "tasa_adherencia_mediana_pct": round(median(adherencias), 2) if adherencias else 0.0,
             "promedio_global_instrumentos": round(mean(puntajes_validos), 2) if puntajes_validos else 0.0,
             "intensidad_emocional_promedio": round(mean(pares_intensidad), 2) if pares_intensidad else 0.0,
+            "malestar_ajustado_promedio": round(mean(pares_malestar), 2) if pares_malestar else 0.0,
             "sueno_promedio_horas": round(mean(pares_sueno), 2) if pares_sueno else 0.0,
             "correlacion_sueno_vs_intensidad": corr_sueno_intensidad,
+            "correlacion_inter_paciente_sueno_malestar": corr_inter_paciente,
             "distribucion_riesgo": dict(riesgo_conteo),
             "top_emociones_globales": [
                 {"emocion": k, "conteo": v} for k, v in conteo_emociones_global.most_common(6)
@@ -372,8 +405,10 @@ def cargar_salidas(transformado: Dict[str, Any]) -> Dict[str, Path]:
         ["Tasa de adherencia mediana (%)", est["tasa_adherencia_mediana_pct"]],
         ["Promedio global escalas psicométricas", est["promedio_global_instrumentos"]],
         ["Intensidad emocional promedio (1-10)", est["intensidad_emocional_promedio"]],
+        ["Malestar ajustado por valencia (1-10)", est["malestar_ajustado_promedio"]],
         ["Horas de sueño promedio", est["sueno_promedio_horas"]],
-        ["Correlación de Pearson (Sueño vs Intensidad)", est["correlacion_sueno_vs_intensidad"] if est["correlacion_sueno_vs_intensidad"] is not None else "N/D"],
+        ["Correlación de Pearson (Sueño vs Malestar — registros)", est["correlacion_sueno_vs_intensidad"] if est["correlacion_sueno_vs_intensidad"] is not None else "N/D"],
+        ["Correlación de Pearson inter-paciente (Sueño vs Malestar)", est["correlacion_inter_paciente_sueno_malestar"] if est["correlacion_inter_paciente_sueno_malestar"] is not None else "N/D"],
     ]
     _estilizar_hoja(ws_res, "Resumen Ejecutivo — Pipeline ETL Clínico (Equipo 01)", ["Indicador", "Valor"], filas_resumen)
 

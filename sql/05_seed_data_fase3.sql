@@ -58,7 +58,7 @@ VALUES
 ON CONFLICT (id_terapeuta, id_especialidad) DO NOTHING;
 
 -- ----------------------------------------------------------------------------
--- 3. Catálogo de Tipos de Alerta (5 tipos)
+-- 3. Catálogo de Tipos de Alerta (10 tipos — cumple >= 10 por dominio)
 -- ----------------------------------------------------------------------------
 INSERT INTO public.tipo_alerta (id_tipo_alerta, nombre, descripcion)
 VALUES
@@ -66,7 +66,12 @@ VALUES
     (2, 'Incremento Sintomático', 'Aumento significativo respecto a la evaluación longitudinal previa.'),
     (3, 'Inasistencia Reiterada', 'Cancelaciones consecutivas que comprometen la adherencia terapéutica.'),
     (4, 'Objetivo Estancado', 'Objetivo terapéutico sin progreso registrado en más de 3 semanas.'),
-    (5, 'Seguimiento Prioritario', 'Requiere revisión clínica en la próxima sesión programada.')
+    (5, 'Seguimiento Prioritario', 'Requiere revisión clínica en la próxima sesión programada.'),
+    (6, 'Alteración Severa de Sueño', 'Descanso inferior a 5 horas sostenido durante múltiples registros en bitácora.'),
+    (7, 'Baja Adherencia a Bitácora', 'Más de 14 días consecutivos sin registro emocional de seguimiento.'),
+    (8, 'Recaída Post-Cierre', 'Reaparición de indicadores de malestar tras haber completado un plan terapéutico.'),
+    (9, 'Sobrecarga Aguda Reportada', 'Evento estresante crítico documentado en cuestionario abierto o sesión.'),
+    (10, 'Revisión de Plan Vencido', 'Plan terapéutico con fecha meta excedida que requiere recalibración clínica.')
 ON CONFLICT (id_tipo_alerta) DO NOTHING;
 
 -- ----------------------------------------------------------------------------
@@ -143,14 +148,20 @@ VALUES
 ON CONFLICT (id_historial) DO NOTHING;
 
 -- ----------------------------------------------------------------------------
--- 7. Instrumentos Psicométricos Simulados y Dimensiones (4 instrumentos, 10 dimensiones)
+-- 7. Instrumentos Psicométricos Simulados y Dimensiones (10 instrumentos, 16 dimensiones)
 -- ----------------------------------------------------------------------------
 INSERT INTO public.instrumento (id_instrumento, nombre, descripcion, estado, version)
 VALUES
     (1, 'PHQ-9 (Depresión)', 'Cuestionario simulado de 9 ítems para seguimiento longitudinal de síntomas depresivos (0-27).', 'Activo', 'v1.0'),
     (2, 'GAD-7 (Ansiedad)', 'Escala simulada de 7 ítems para evaluación de ansiedad generalizada (0-21).', 'Activo', 'v1.0'),
     (3, 'PSS-10 (Estrés Percibido)', 'Escala simulada de percepción de estrés cotidiano y afrontamiento (0-40).', 'Activo', 'v1.0'),
-    (4, 'WHO-5 (Bienestar)', 'Índice simulado de bienestar emocional positivo y vitalidad (0-25).', 'Activo', 'v1.0')
+    (4, 'WHO-5 (Bienestar)', 'Índice simulado de bienestar emocional positivo y vitalidad (0-25).', 'Activo', 'v1.0'),
+    (5, 'BDI-II (Depresión Cognitiva)', 'Inventario simulado para evaluar distorsiones cognitivas y afecto depresivo.', 'Activo', 'v1.0'),
+    (6, 'BAI (Inventario de Ansiedad)', 'Escala simulada centrada en síntomas autonómicos y activación fisiológica.', 'Activo', 'v1.0'),
+    (7, 'ISI (Severidad de Insomnio)', 'Instrumento simulado para valorar latencia, mantenimiento y calidad de sueño.', 'Activo', 'v1.0'),
+    (8, 'DASS-21 (Tensión Emocional)', 'Escala breve simulada de estrés reactivo, irritabilidad y sobrecarga afectiva.', 'Activo', 'v1.0'),
+    (9, 'Rosenberg (Autoestima Clínica)', 'Escala simulada de autovaloración personal y autodiálogo compasivo.', 'Activo', 'v1.0'),
+    (10, 'MBI-SS (Agotamiento)', 'Evaluación simulada de desgaste emocional, fatiga y eficacia percibida.', 'Activo', 'v1.0')
 ON CONFLICT (id_instrumento) DO NOTHING;
 
 INSERT INTO public.dimension_instrumento (id_dimension, id_instrumento, nombre_dimension)
@@ -164,7 +175,13 @@ VALUES
     (7, 3, 'Sobrecarga Emocional'),
     (8, 3, 'Afrontamiento Percibido'),
     (9, 4, 'Vitalidad Diaria'),
-    (10, 4, 'Calidad de Descanso')
+    (10, 4, 'Calidad de Descanso'),
+    (11, 5, 'Rumiación Cognitiva'),
+    (12, 6, 'Activación Fisiológica'),
+    (13, 7, 'Latencia y Mantenimiento del Sueño'),
+    (14, 8, 'Reactividad Emocional'),
+    (15, 9, 'Autovaloración Personal'),
+    (16, 10, 'Desgaste y Agotamiento')
 ON CONFLICT (id_dimension) DO NOTHING;
 
 -- ----------------------------------------------------------------------------
