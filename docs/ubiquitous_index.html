@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Gestión Clínica — Evaluación Longitudinal (Equipo 01 · UDEM)</title>
+    <style>
+        :root {
+            --azul-oscuro: #1e3a8a;
+            --azul-medio: #1e40af;
+            --azul-acento: #2563eb;
+            --fondo: #f1f5f9;
+            --superficie: #ffffff;
+            --texto: #1e293b;
+            --texto-suave: #475569;
+            --borde: #e2e8f0;
+            --verde: #059669;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            background: var(--fondo);
+            color: var(--texto);
+            line-height: 1.6;
+        }
+        header {
+            background: linear-gradient(135deg, var(--azul-oscuro) 0%, var(--azul-medio) 60%, var(--azul-acento) 100%);
+            color: #ffffff;
+            padding: 3rem 1.5rem 2.75rem;
+            text-align: center;
+        }
+        .badge {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.16);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 0.3rem 0.9rem;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            letter-spacing: 0.03em;
+            margin-bottom: 1rem;
+        }
+        header h1 {
+            max-width: 860px;
+            margin: 0 auto 0.75rem;
+            font-size: 2rem;
+            line-height: 1.25;
+        }
+        header p {
+            max-width: 720px;
+            margin: 0 auto 1.75rem;
+            color: #dbeafe;
+            font-size: 1.05rem;
+        }
+        .acciones {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.9rem;
+        }
+        .btn {
+            display: inline-block;
+            padding: 0.85rem 1.6rem;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 1rem;
+            transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+        }
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.2);
+        }
+        .btn-primario {
+            background: #ffffff;
+            color: var(--azul-oscuro);
+        }
+        .btn-secundario {
+            background: rgba(255, 255, 255, 0.14);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.45);
+        }
+        main {
+            max-width: 980px;
+            margin: -1.5rem auto 2.5rem;
+            padding: 0 1.25rem;
+        }
+        .tarjeta {
+            background: var(--superficie);
+            border: 1px solid var(--borde);
+            border-radius: 12px;
+            padding: 1.75rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+        }
+        .tarjeta h2 {
+            color: var(--azul-oscuro);
+            font-size: 1.25rem;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #e0e7ff;
+        }
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+        }
+        .grid-4 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 0.9rem;
+        }
+        .kpi {
+            background: #f8fafc;
+            border: 1px solid var(--borde);
+            border-top: 3px solid var(--azul-acento);
+            border-radius: 10px;
+            padding: 1rem;
+            text-align: center;
+        }
+        .kpi strong {
+            display: block;
+            font-size: 1.65rem;
+            color: var(--azul-oscuro);
+        }
+        .kpi span {
+            font-size: 0.88rem;
+            color: var(--texto-suave);
+        }
+        .modulo {
+            background: #f8fafc;
+            border: 1px solid var(--borde);
+            border-radius: 10px;
+            padding: 1.1rem;
+        }
+        .modulo h3 {
+            color: var(--azul-medio);
+            font-size: 1.02rem;
+            margin-bottom: 0.4rem;
+        }
+        .modulo p {
+            font-size: 0.92rem;
+            color: var(--texto-suave);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.94rem;
+        }
+        th, td {
+            text-align: left;
+            padding: 0.7rem 0.85rem;
+            border-bottom: 1px solid var(--borde);
+        }
+        th {
+            background: #eff6ff;
+            color: var(--azul-oscuro);
+            font-weight: 600;
+        }
+        code {
+            background: #f1f5f9;
+            padding: 0.15rem 0.45rem;
+            border-radius: 5px;
+            font-size: 0.9rem;
+            color: #0f172a;
+        }
+        .estado-vivo {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            background: #ecfdf5;
+            color: #065f46;
+            border: 1px solid #a7f3d0;
+            padding: 0.3rem 0.8rem;
+            border-radius: 999px;
+            font-size: 0.86rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+        .punto {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: var(--verde);
+            display: inline-block;
+        }
+        footer {
+            background: #fff1f2;
+            border-top: 2px solid #fecdd3;
+            color: #9f1239;
+            padding: 1.1rem 1.5rem;
+            text-align: center;
+            font-size: 0.88rem;
+        }
+        footer strong { color: #881337; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="badge">Universidad de Monterrey (UDEM) · Bases de Datos Avanzadas · Equipo 01</div>
+        <h1>Plataforma Web para Seguimiento Terapéutico y Evaluación Longitudinal de Salud Mental</h1>
+        <p>
+            Portal académico de acceso a la aplicación clínica desplegada en la nube con arquitectura híbrida
+            (PostgreSQL 16 + MongoDB Atlas), control de acceso por roles, tableros longitudinales y análisis poblacional anonimizado.
+        </p>
+        <div class="acciones">
+            <a class="btn btn-primario" href="http://136.114.198.50/login">Abrir Plataforma en Vivo →</a>
+            <a class="btn btn-secundario" href="https://github.com/carlosaguilars05/EvaluacionLongitudinalADB" target="_blank" rel="noopener noreferrer">Repositorio en GitHub</a>
+        </div>
+    </header>
+
+    <main>
+        <section class="tarjeta">
+            <div class="estado-vivo"><span class="punto"></span> Servicio desplegado en Google Cloud Platform</div>
+            <h2>Arquitectura e Indicadores del Sistema</h2>
+            <div class="grid-4">
+                <div class="kpi"><strong>30</strong><span>Tablas normalizadas (3FN)</span></div>
+                <div class="kpi"><strong>78</strong><span>Stored Procedures + 5 temporales</span></div>
+                <div class="kpi"><strong>8 / 11</strong><span>Vistas clínicas / Triggers activos</span></div>
+                <div class="kpi"><strong>4</strong><span>Colecciones en MongoDB Atlas</span></div>
+            </div>
+        </section>
+
+        <section class="tarjeta">
+            <h2>Módulos Principales por Rol</h2>
+            <div class="grid-3">
+                <div class="modulo">
+                    <h3>Administrador</h3>
+                    <p>Gestión global de pacientes, terapeutas, asignaciones y agenda; tablero ejecutivo anonimizado, reportes exportables (CSV, Excel, PDF) y bitácora de auditoría sin acceso a contenido clínico privado.</p>
+                </div>
+                <div class="modulo">
+                    <h3>Terapeuta</h3>
+                    <p>Expediente exclusivo de sus pacientes asignados, planes terapéuticos con avance reactivo, notas SOAP de consulta, asignación de cuestionarios psicométricos, alertas de riesgo y gráficas longitudinales.</p>
+                </div>
+                <div class="modulo">
+                    <h3>Paciente</h3>
+                    <p>Consulta de agenda personal, respuesta de cuestionarios psicométricos dinámicos, registro y seguimiento visual en bitácora emocional y avance de objetivos terapéuticos.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="tarjeta">
+            <h2>Credenciales de Demostración Académica</h2>
+            <p style="margin-bottom: 0.9rem; color: var(--texto-suave); font-size: 0.94rem;">
+                Utiliza cualquiera de las siguientes cuentas en <a href="http://136.114.198.50/login" style="color: var(--azul-acento); font-weight: 600;">http://136.114.198.50/login</a> para evaluar las vistas y restricciones de privacidad por rol:
+            </p>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Rol</th>
+                        <th>Correo Electrónico</th>
+                        <th>Contraseña</th>
+                        <th>Alcance</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Administrador</strong></td>
+                        <td><code>admin@clinica.com</code></td>
+                        <td><code>12345</code></td>
+                        <td>Catálogos, agenda global, tablero anonimizado y auditoría</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Terapeuta</strong></td>
+                        <td><code>paola.terapeuta@clinica.com</code></td>
+                        <td><code>12345</code></td>
+                        <td>Mis pacientes, planes, cuestionarios, notas SOAP y seguimiento</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Paciente</strong></td>
+                        <td><code>carlos.paciente@clinica.com</code></td>
+                        <td><code>12345</code></td>
+                        <td>Agenda propia, cuestionarios asignados y bitácora emocional</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section class="tarjeta">
+            <h2>Integrantes — Equipo 01</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Nombre Completo</th>
+                        <th>Matrícula</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td>Rebeca Laredo González</td><td><code>613587</code></td></tr>
+                    <tr><td>Santiago Cano García</td><td><code>624360</code></td></tr>
+                    <tr><td>Carlos Enrique Aguilar Sánchez</td><td><code>685718</code></td></tr>
+                </tbody>
+            </table>
+        </section>
+    </main>
+
+    <footer>
+        <strong>Aviso clínico importante:</strong> Esta plataforma es una herramienta de apoyo al seguimiento terapéutico y con fines académicos;
+        <strong>no sustituye la atención médica o psicológica profesional ni debe utilizarse para atender emergencias.</strong>
+        Ante una crisis inmediata, comunícate con los servicios de emergencia locales (911) o la Línea de la Vida (800 911 2000).
+    </footer>
+</body>
+</html>
