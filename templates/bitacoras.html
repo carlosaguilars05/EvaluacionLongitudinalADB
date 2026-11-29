@@ -12,8 +12,7 @@
         <div>
             <h1>{% if puede_crear %}Mi Bitácora Emocional{% else %}Bitácora Emocional — {{ nombre_paciente }}{% endif %}</h1>
             <p class="subtitulo-fuente">
-                Contenido clínico confidencial almacenado en <strong>MongoDB Atlas</strong> (<code>bitacoras_emocionales</code>)
-                y referenciado en PostgreSQL (<code>referencia_bitacora</code>). Cada registro actualiza automáticamente la gráfica emocional.
+                Espacio confidencial de seguimiento emocional diario. Cada registro actualiza automáticamente tus gráficas de evolución.
             </p>
         </div>
         {% if not puede_crear %}
@@ -142,7 +141,7 @@
     Highcharts.chart('hc-bitacora-tendencia', {
         chart: { type: 'spline' },
         title: { text: 'Evolución Emocional Longitudinal (Bitácora)' },
-        subtitle: { text: 'Alimentada en tiempo real desde MongoDB Atlas vía Jinja2' },
+        subtitle: { text: 'Seguimiento de intensidad emocional, nivel de energía y horas de sueño' },
         xAxis: { categories: serie.fechas },
         yAxis: { min: 0, max: 12, title: { text: 'Escala (1-10) / Horas' } },
         tooltip: { shared: true },
@@ -157,7 +156,7 @@
     Highcharts.chart('hc-bitacora-estados', {
         chart: { type: 'pie' },
         title: { text: 'Frecuencia de Estados de Ánimo' },
-        subtitle: { text: 'MongoDB Atlas: bitacoras_emocionales' },
+        subtitle: { text: 'Distribución de estados de ánimo reportados' },
         tooltip: { pointFormat: '<b>{point.y}</b> registros ({point.percentage:.1f}%)' },
         plotOptions: {
             pie: {

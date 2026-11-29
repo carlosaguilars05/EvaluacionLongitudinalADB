@@ -5,11 +5,28 @@
 {% block content %}
 {% set rol = session.get('usuario_rol') %}
 <div class="contenedor">
-    <h1>{% if rol == 2 %}Cuestionarios Psicométricos Asignados{% else %}Mis Cuestionarios Psicométricos{% endif %}</h1>
-    <p class="subtitulo-fuente">
-        Plantillas dinámicas y respuestas almacenadas en <strong>MongoDB Atlas</strong> (<code>cuestionarios_instrumentos</code>)
-        y puntuaciones longitudinales en <strong>PostgreSQL</strong> (disparan alerta automática si la dimensión es >= 15).
-    </p>
+    <div class="encabezado-seccion">
+        <div>
+            <h1>
+                {% if rol == 2 and paciente_filtro_nombre %}
+                    Cuestionarios Psicométricos — {{ paciente_filtro_nombre }}
+                {% elif rol == 2 %}
+                    Cuestionarios Psicométricos Asignados
+                {% else %}
+                    Mis Cuestionarios Psicométricos
+                {% endif %}
+            </h1>
+            <p class="subtitulo-fuente">
+                Evaluaciones psicométricas de apoyo al seguimiento longitudinal. Las puntuaciones elevadas (&ge; 15) generan una alerta automática para el terapeuta.
+            </p>
+        </div>
+        {% if rol == 2 and paciente_filtro_id %}
+        <div style="display: flex; gap: 0.5rem;">
+            <a href="{{ url_for('instrumentos') }}" class="btn btn-secundario">Ver todos mis pacientes</a>
+            <a href="{{ url_for('mis_pacientes') }}" class="btn btn-secundario">← Mis Pacientes</a>
+        </div>
+        {% endif %}
+    </div>
 
     {% if rol == 2 %}
     <div class="tarjeta-clinica">
@@ -20,9 +37,9 @@
                 <div class="grupo-form">
                     <label for="id_paciente">Paciente:</label>
                     <select id="id_paciente" name="id_paciente" required>
-                        <option value="" disabled selected>-- Selecciona uno de tus pacientes --</option>
+                        <option value="" disabled {% if not paciente_filtro_id %}selected{% endif %}>-- Selecciona uno de tus pacientes --</option>
                         {% for p in MisPacientes %}
-                            <option value="{{ p[0] }}">{{ p[1] }} {{ p[2] }} {{ p[3] or '' }}</option>
+                            <option value="{{ p[0] }}" {% if paciente_filtro_id and p[0] == paciente_filtro_id %}selected{% endif %}>{{ p[1] }} {{ p[2] }} {{ p[3] or '' }}</option>
                         {% endfor %}
                     </select>
                 </div>

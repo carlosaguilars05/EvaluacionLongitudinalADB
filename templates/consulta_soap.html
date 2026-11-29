@@ -24,10 +24,8 @@
     </div>
 
     <div class="tarjeta-clinica" style="border-left-color: #0ea5e9;">
-        <strong>Confidencialidad y almacenamiento híbrido:</strong> La transcripción, la Nota SOAP, el resumen simulado y
-        el historial de versiones se almacenan en <strong>MongoDB Atlas</strong> (<code>resumenes_sesion_soap</code> y
-        <code>historial_ediciones_clinicas</code>) y se enlazan mediante <code>referencia_resumen</code> en PostgreSQL (vía SP).
-        Solo el terapeuta asignado tiene acceso a este contenido clínico.
+        <strong>Confidencialidad clínica:</strong> La transcripción, la Nota SOAP, el resumen de apoyo y
+        el historial de versiones son estrictamente privados y solo visibles para el terapeuta asignado.
     </div>
 
     {% set ns = soap.get('nota_soap', {}) if soap else {} %}
@@ -100,7 +98,7 @@
     </form>
 
     <div style="margin-top: 2.25rem; padding-top: 1.5rem; border-top: 2px solid #e2e8f0;">
-        <h2 style="color: #1e3a8a; font-size: 1.15rem;">Historial de Versiones Clínicas (MongoDB Atlas)</h2>
+        <h2 style="color: #1e3a8a; font-size: 1.15rem;">Historial de Versiones Clínicas</h2>
         {% if historial %}
             {% for h in historial %}
             <div class="tarjeta-clinica">

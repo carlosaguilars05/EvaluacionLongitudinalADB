@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Empaqueta el proyecto Sistema de Gestión Clínica (Equipo 01) en archivos .zip (y .tar.gz)
     limpios, excluyendo estrictamente secretos (.env) y artefactos temporales.

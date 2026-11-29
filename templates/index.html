@@ -6,7 +6,7 @@
 <div class="contenedor">
     <h1 style="color: #1e40af; margin-bottom: 0;">Bienvenido, {{ session.get('usuario_correo') }}</h1>
     <p style="color: #64748b; font-size: 1.05rem; margin-top: 0.5rem;">
-        Resumen general de los registros activos de la clínica al día de hoy (Arquitectura Híbrida PostgreSQL + MongoDB Atlas).
+        Resumen general de la actividad clínica registrada al día de hoy.
     </p>
 
     <div class="dashboard-grid">
@@ -34,12 +34,12 @@
     <div style="margin-top: 2.25rem; padding-top: 1.5rem; border-top: 2px solid #e2e8f0;">
         <div class="encabezado-seccion">
             <div>
-                <h2 style="color: #1e3a8a; font-size: 1.25rem;">Repositorio Documental Clínico — MongoDB Atlas</h2>
+                <h2 style="color: #1e3a8a; font-size: 1.25rem;">Resumen de Registros Clínicos</h2>
                 <p class="subtitulo-fuente">
                     {% if estado_mongo.ok %}
-                        <span class="badge badge-completada">Conectado</span> {{ estado_mongo.mensaje }}
+                        <span class="badge badge-completada">En línea</span> Servicio de expedientes y registros clínicos operando con normalidad.
                     {% else %}
-                        <span class="badge badge-cancelada">Desconectado</span> {{ estado_mongo.mensaje }}
+                        <span class="badge badge-cancelada">Sin conexión</span> Servicio de registros clínicos temporalmente no disponible.
                     {% endif %}
                 </p>
             </div>

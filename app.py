@@ -21,6 +21,7 @@ Estructura del archivo:
 """
 
 from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation
 from functools import wraps
 import os
 import secrets
@@ -792,9 +793,9 @@ def consulta_sesion(id_sesion):
                     establecer_contexto_auditoria(cur)
                     cur.execute("CALL sp_completar_sesion(%s, NULL)", (id_sesion,))
                 conexion.commit()
-                flash("Nota SOAP guardada en MongoDB Atlas, referenciada en PostgreSQL y sesión marcada como Completada.", "success")
+                flash("Nota SOAP guardada correctamente y sesión marcada como Completada.", "success")
             else:
-                flash("Nota SOAP actualizada con nueva versión en historial clínico.", "success")
+                flash("Nota SOAP actualizada con una nueva versión en el historial clínico.", "success")
 
             return redirect(url_for("consulta_sesion", id_sesion=id_sesion))
 
@@ -846,16 +847,16 @@ def _vistas_permitidas_por_rol(rol):
     """Define las vistas permitidas respetando privacidad clínica (R4)."""
     if rol == 1:
         return [
-            ("anonimizados", "Indicadores Anonimizados (SP Temporal)"),
-            ("ranking", "Ranking Terapeutas (SP Temporal)"),
-            ("directorio_pacientes", "Directorio Pacientes (vw_directorio_pacientes)"),
-            ("directorio_terapeutas", "Directorio Terapeutas (vw_directorio_terapeutas)"),
+            ("anonimizados", "Indicadores Anonimizados"),
+            ("ranking", "Ranking de Terapeutas"),
+            ("directorio_pacientes", "Directorio de Pacientes"),
+            ("directorio_terapeutas", "Directorio de Terapeutas"),
         ], "anonimizados"
     return [
-        ("evolucion", "Evolución Longitudinal (SP Temporal)"),
-        ("planes", "Avance de Mis Planes (SP Temporal)"),
-        ("progreso", "Progreso Clínico (vw_progreso_clinico)"),
-        ("instrumentos", "Resultados Escalas (vw_resultados_instrumentos)"),
+        ("evolucion", "Evolución Longitudinal"),
+        ("planes", "Avance de Mis Planes"),
+        ("progreso", "Progreso Clínico"),
+        ("instrumentos", "Resultados de Escalas"),
     ], "evolucion"
 
 
@@ -881,63 +882,63 @@ def _obtener_datos_reporte(rol, vista_solicitada, incluir_auditoria=False):
                 cur.execute("FETCH ALL FROM cursor_rep")
                 filas = cur.fetchall()
                 columnas = ["Rango Etario", "Modalidad", "Pacientes Únicos", "Total Sesiones", "% Completadas", "Promedio Escala"]
-                fuente_bd = "SP con Tabla Temporal: sp_reporte_indicadores_anonimizados (sin PII)"
+                fuente_bd = "Indicadores poblacionales agregados y anonimizados por rango etario y modalidad de atención."
                 titulo = "Indicadores Anonimizados"
             elif vista_actual == "ranking":
                 cur.execute("CALL sp_reporte_ranking_terapeutas('cursor_rep', NULL)")
                 cur.execute("FETCH ALL FROM cursor_rep")
                 filas = cur.fetchall()
                 columnas = ["Posición", "Terapeuta", "Cédula", "Especialidades", "Pacientes Activos", "Sesiones", "Completadas", "Canceladas", "% Cumplimiento"]
-                fuente_bd = "SP con Tabla Temporal + RANK() OVER: sp_reporte_ranking_terapeutas (sobre vw_directorio_terapeutas)"
+                fuente_bd = "Clasificación de carga clínica y tasa de cumplimiento por terapeuta activo."
                 titulo = "Ranking de Terapeutas"
             elif vista_actual == "evolucion":
                 cur.execute("CALL sp_reporte_evolucion_longitudinal(%s, 'cursor_rep', NULL)", (filtro_terapeuta,))
                 cur.execute("FETCH ALL FROM cursor_rep")
                 filas = cur.fetchall()
-                columnas = ["Paciente", "Instrumento", "Dimensión", "Fecha", "Puntuación", "Previa (LAG)", "Cambio (Δ)", "Promedio (AVG OVER)", "Clasificación"]
-                fuente_bd = "SP con Tabla Temporal + LAG/AVG OVER: sp_reporte_evolucion_longitudinal (sobre vw_resultados_instrumentos)"
+                columnas = ["Paciente", "Instrumento", "Dimensión", "Fecha", "Puntuación", "Evaluación Previa", "Cambio (Δ)", "Promedio Histórico", "Clasificación"]
+                fuente_bd = "Comparativa longitudinal de puntuaciones psicométricas respecto a evaluaciones previas."
                 titulo = "Evolución Longitudinal"
             elif vista_actual == "planes":
                 cur.execute("CALL sp_reporte_avance_planes(%s, 'cursor_rep', NULL)", (filtro_terapeuta,))
                 cur.execute("FETCH ALL FROM cursor_rep")
                 filas = cur.fetchall()
                 columnas = ["ID Plan", "Paciente", "Terapeuta", "Estado Plan", "Objetivos", "Logrados", "Avance Promedio (%)", "Fecha Inicio"]
-                fuente_bd = "SP con Tabla Temporal + CTE: sp_reporte_avance_planes"
+                fuente_bd = "Resumen de metas terapéuticas cumplidas y progreso promedio por plan."
                 titulo = "Avance de Planes Terapéuticos"
             elif vista_actual == "directorio_pacientes":
                 cur.execute("CALL sp_consultar_directorio_pacientes('cursor_rep', NULL)")
                 cur.execute("FETCH ALL FROM cursor_rep")
                 filas = cur.fetchall()
                 columnas = ["ID", "Nombre Completo", "Teléfono", "Correo", "Estatus", "Fecha Registro"]
-                fuente_bd = "Vista vw_directorio_pacientes (vía sp_consultar_directorio_pacientes)"
+                fuente_bd = "Directorio administrativo consolidado de pacientes registrados."
                 titulo = "Directorio de Pacientes"
             elif vista_actual == "directorio_terapeutas":
                 cur.execute("CALL sp_consultar_directorio_terapeutas('cursor_rep', NULL)")
                 cur.execute("FETCH ALL FROM cursor_rep")
                 filas = cur.fetchall()
                 columnas = ["ID", "Terapeuta", "Cédula Profesional", "Especialidades", "Estatus"]
-                fuente_bd = "Vista vw_directorio_terapeutas (vía sp_consultar_directorio_terapeutas)"
+                fuente_bd = "Directorio profesional de terapeutas y sus especialidades clínicas."
                 titulo = "Directorio de Terapeutas"
             elif vista_actual == "progreso":
                 cur.execute("CALL sp_consultar_progreso_clinico(%s, 'cursor_rep', NULL)", (filtro_terapeuta,))
                 cur.execute("FETCH ALL FROM cursor_rep")
                 filas = cur.fetchall()
                 columnas = ["Paciente", "Objetivo Terapéutico", "Estado", "Avance Actual (%)", "Última Actualización", "Comentario"]
-                fuente_bd = "Vista vw_progreso_clinico (vía sp_consultar_progreso_clinico)"
+                fuente_bd = "Seguimiento actualizado del avance por objetivo terapéutico en tus pacientes."
                 titulo = "Progreso Clínico de Objetivos"
             elif vista_actual == "instrumentos":
                 cur.execute("CALL sp_consultar_resultados_instrumentos(%s, 'cursor_rep', NULL)", (filtro_terapeuta,))
                 cur.execute("FETCH ALL FROM cursor_rep")
                 filas = cur.fetchall()
                 columnas = ["ID Aplicación", "Instrumento", "Paciente", "Dimensión Evaluada", "Puntuación Bruta", "Fecha Respuesta"]
-                fuente_bd = "Vista vw_resultados_instrumentos (vía sp_consultar_resultados_instrumentos)"
+                fuente_bd = "Historial de puntuaciones obtenidas en cuestionarios psicométricos aplicados."
                 titulo = "Resultados de Instrumentos Psicométricos"
             elif vista_actual == "auditoria":
                 cur.execute("CALL sp_consultar_auditoria(200, 'cursor_rep', NULL)")
                 cur.execute("FETCH ALL FROM cursor_rep")
                 filas = cur.fetchall()
-                columnas = ["ID", "Fecha / Hora", "Usuario Responsable", "Acción", "Módulo", "Tabla", "IP", "Resultado"]
-                fuente_bd = "Vista vw_reporte_auditoria (vía sp_consultar_auditoria)"
+                columnas = ["ID", "Fecha / Hora", "Usuario Responsable", "Acción", "Módulo", "Recurso", "IP", "Resultado"]
+                fuente_bd = "Bitácora oficial de accesos y modificaciones registradas en la plataforma."
                 titulo = "Bitácora de Auditoría del Sistema"
 
     return vistas_permitidas, vista_actual, titulo, fuente_bd, columnas, filas
@@ -1033,10 +1034,27 @@ def planes():
     rol = session.get("usuario_rol")
     id_terapeuta = session.get("terapeuta_id") if rol == 2 else None
     id_paciente = session.get("paciente_id") if rol == 3 else None
+    paciente_filtro_id = None
+    paciente_filtro_nombre = None
     mis_asignaciones = []
 
     with conectar() as conexion:
         with conexion.cursor() as cur:
+            if rol == 2:
+                id_pac_req = request.args.get("id_paciente", type=int)
+                if id_pac_req is not None:
+                    cur.execute(
+                        "CALL sp_validar_propiedad_paciente(%s, %s, NULL, NULL, NULL)",
+                        (id_pac_req, id_terapeuta),
+                    )
+                    autorizado, nombre_pac, msg_val = cur.fetchone()
+                    if not autorizado:
+                        flash(msg_val or "No tienes acceso al expediente de este paciente.", "error")
+                        return redirect(url_for("mis_pacientes"))
+                    id_paciente = id_pac_req
+                    paciente_filtro_id = id_pac_req
+                    paciente_filtro_nombre = nombre_pac
+
             cur.execute(
                 "CALL sp_consultar_planes_terapeuticos(%s, %s, 'cursor_planes', NULL)",
                 (id_terapeuta, id_paciente),
@@ -1052,7 +1070,13 @@ def planes():
                 cur.execute("FETCH ALL FROM cursor_asig_p")
                 mis_asignaciones = cur.fetchall()
 
-    return render_template("planes.html", Planes=lista_planes, Asignaciones=mis_asignaciones)
+    return render_template(
+        "planes.html",
+        Planes=lista_planes,
+        Asignaciones=mis_asignaciones,
+        paciente_filtro_id=paciente_filtro_id,
+        paciente_filtro_nombre=paciente_filtro_nombre,
+    )
 
 
 @app.route("/planes/nuevo", methods=["POST"])
@@ -1166,14 +1190,14 @@ def crear_objetivo(id_plan):
 @app.route("/objetivos/<int:id_objetivo>/avance", methods=["POST"])
 @rol_requerido(2)
 def registrar_avance_objetivo(id_objetivo):
-    porcentaje_raw = request.form.get("porcentaje") or "0"
+    porcentaje_raw = (request.form.get("porcentaje") or "0").strip()
     comentario = (request.form.get("comentario") or "").strip()
 
     try:
-        porcentaje = float(porcentaje_raw)
-        if porcentaje < 0 or porcentaje > 100:
+        porcentaje = Decimal(porcentaje_raw).quantize(Decimal("0.01"))
+        if porcentaje < Decimal("0") or porcentaje > Decimal("100"):
             raise ValueError("Fuera de rango")
-    except ValueError:
+    except (InvalidOperation, ValueError):
         flash("El porcentaje de avance debe ser un número entre 0 y 100.", "error")
         return redirect(url_for("planes"))
 
@@ -1196,8 +1220,8 @@ def registrar_avance_objetivo(id_objetivo):
             (msg_bd,) = cur.fetchone()
         conexion.commit()
 
-    if porcentaje >= 100:
-        flash(f"{msg_bd} (Trigger reactivo: objetivo marcado como Logrado).", "success")
+    if porcentaje >= Decimal("100"):
+        flash(f"{msg_bd} El objetivo se marcó automáticamente como Logrado.", "success")
     else:
         flash(msg_bd, "success")
     return redirect(url_for("detalle_plan", id_plan=id_plan))
@@ -1212,11 +1236,28 @@ def instrumentos():
     rol = session.get("usuario_rol")
     id_terapeuta = session.get("terapeuta_id") if rol == 2 else None
     id_paciente = session.get("paciente_id") if rol == 3 else None
+    paciente_filtro_id = None
+    paciente_filtro_nombre = None
     catalogo_inst = []
     mis_pac = []
 
     with conectar() as conexion:
         with conexion.cursor() as cur:
+            if rol == 2:
+                id_pac_req = request.args.get("id_paciente", type=int)
+                if id_pac_req is not None:
+                    cur.execute(
+                        "CALL sp_validar_propiedad_paciente(%s, %s, NULL, NULL, NULL)",
+                        (id_pac_req, id_terapeuta),
+                    )
+                    autorizado, nombre_pac, msg_val = cur.fetchone()
+                    if not autorizado:
+                        flash(msg_val or "No tienes acceso al expediente de este paciente.", "error")
+                        return redirect(url_for("mis_pacientes"))
+                    id_paciente = id_pac_req
+                    paciente_filtro_id = id_pac_req
+                    paciente_filtro_nombre = nombre_pac
+
             cur.execute(
                 "CALL sp_consultar_aplicaciones_instrumentos(%s, %s, 'cursor_apps', NULL)",
                 (id_terapeuta, id_paciente),
@@ -1238,6 +1279,8 @@ def instrumentos():
         Aplicaciones=aplicaciones,
         Instrumentos=catalogo_inst,
         MisPacientes=mis_pac,
+        paciente_filtro_id=paciente_filtro_id,
+        paciente_filtro_nombre=paciente_filtro_nombre,
     )
 
 
@@ -1289,9 +1332,9 @@ def responder_instrumento(id_aplicacion):
             flash("Este cuestionario ya fue respondido anteriormente.", "success")
             return redirect(url_for("detalle_instrumento", id_aplicacion=id_aplicacion))
 
-        plantilla = mongo_db.obtener_plantilla_instrumento(aplicacion[1])
+        plantilla = mongo_db.obtener_plantilla_instrumento(aplicacion[1], aplicacion[2])
         if not plantilla:
-            flash("No se encontró la plantilla del cuestionario en MongoDB.", "error")
+            flash("No se pudo cargar el cuestionario en este momento.", "error")
             return redirect(url_for("instrumentos"))
 
         if request.method == "POST":
@@ -1348,13 +1391,14 @@ def responder_instrumento(id_aplicacion):
                 return redirect(url_for("instrumentos"))
 
             # Guardar puntuaciones numéricas por dimensión en la MISMA transacción atómica PG
-            # (dispara trg_alerta_riesgo_instrumento si >= 15 y compensa MongoDB ante cualquier error)
+            # (Decimal evita mismatch double precision -> numeric en psycopg3)
             try:
                 with conexion.cursor() as cur:
                     for dim in puntuaciones_dim:
+                        puntaje_dec = Decimal(str(dim["puntuacion"])).quantize(Decimal("0.01"))
                         cur.execute(
                             "CALL sp_registrar_resultado_dimension(%s, %s, %s, NULL, NULL)",
-                            (id_aplicacion, dim["id_dimension_pg"], dim["puntuacion"]),
+                            (id_aplicacion, dim["id_dimension_pg"], puntaje_dec),
                         )
                         id_res, msg_dim = cur.fetchone()
                         if id_res is None:
@@ -1363,7 +1407,7 @@ def responder_instrumento(id_aplicacion):
             except Exception as exc:
                 conexion.rollback()
                 mongo_db.eliminar_documento_mongo(mongo_db.COLECCION_CUESTIONARIOS, mongo_id)
-                flash(f"No se pudieron registrar las puntuaciones (operación compensada): {exc}", "error")
+                flash(f"No se pudieron guardar tus respuestas en este momento: {exc}", "error")
                 return redirect(url_for("instrumentos"))
 
             flash("¡Gracias! Tus respuestas se guardaron correctamente y ya están disponibles para tu terapeuta.", "success")
@@ -1463,7 +1507,7 @@ def nueva_bitacora():
         )
 
     if mongo_id:
-        flash("Entrada registrada en tu bitácora emocional (MongoDB Atlas + referencia en PostgreSQL).", "success")
+        flash("Entrada registrada en tu bitácora emocional.", "success")
     else:
         flash(msg, "error")
     return redirect(url_for("bitacoras"))
@@ -1563,13 +1607,13 @@ def ejecutar_etl():
         resumen, _ = pipeline_etl.ejecutar_pipeline_etl()
         est = resumen["analisis_estadistico"]
         flash(
-            f"Pipeline ETL ejecutado con éxito ({resumen['fecha_ejecucion_utc']}): "
+            f"Análisis poblacional actualizado ({resumen['fecha_ejecucion_utc']}): "
             f"adherencia promedio {est['tasa_adherencia_promedio_pct']}%, "
-            f"correlación sueño/intensidad {est['correlacion_sueno_vs_intensidad']}.",
+            f"correlación sueño/malestar {est['correlacion_sueno_vs_intensidad']}.",
             "success",
         )
     except Exception as exc:
-        flash(f"Error al ejecutar el Pipeline ETL: {exc}", "error")
+        flash(f"No se pudo actualizar el análisis poblacional: {exc}", "error")
     return redirect(url_for("tablero"))
 
 

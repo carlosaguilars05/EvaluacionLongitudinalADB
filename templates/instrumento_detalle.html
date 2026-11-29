@@ -12,10 +12,14 @@
                 Respondido: {{ aplicacion[10].strftime('%Y-%m-%d %H:%M') if aplicacion[10] else '—' }}
             </p>
         </div>
-        <a href="{{ url_for('instrumentos') }}" class="btn btn-secundario">← Volver a Cuestionarios</a>
+        {% if session.get('usuario_rol') == 2 %}
+            <a href="{{ url_for('instrumentos', id_paciente=aplicacion[3]) }}" class="btn btn-secundario">← Cuestionarios del Paciente</a>
+        {% else %}
+            <a href="{{ url_for('instrumentos') }}" class="btn btn-secundario">← Volver a Cuestionarios</a>
+        {% endif %}
     </div>
 
-    <h2 style="color: #1e3a8a; font-size: 1.15rem; margin-top: 1.5rem;">Puntuaciones por Dimensión (PostgreSQL)</h2>
+    <h2 style="color: #1e3a8a; font-size: 1.15rem; margin-top: 1.5rem;">Puntuaciones por Dimensión Evaluada</h2>
     <div class="tabla-responsive">
         <table>
             <thead>
@@ -53,10 +57,10 @@
 
     {% if doc_mongo %}
     <div style="margin-top: 1.75rem;">
-        <h2 style="color: #1e3a8a; font-size: 1.15rem;">Detalle Documental de Respuestas (MongoDB Atlas)</h2>
+        <h2 style="color: #1e3a8a; font-size: 1.15rem;">Respuestas Detalladas del Cuestionario</h2>
         <div class="tarjeta-clinica" style="border-left-color: #0ea5e9;">
             <p><strong>Severidad global:</strong> {{ doc_mongo.get('nivel_severidad', '—') }} |
-               <strong>ID documento MongoDB:</strong> <code>{{ aplicacion[8] }}</code></p>
+               <strong>Folio de registro:</strong> <code>{{ aplicacion[8] }}</code></p>
             {% if doc_mongo.get('respuesta_abierta') %}
                 <p style="margin-top: 0.6rem;"><strong>Respuesta abierta del paciente:</strong> {{ doc_mongo.get('respuesta_abierta') }}</p>
             {% endif %}

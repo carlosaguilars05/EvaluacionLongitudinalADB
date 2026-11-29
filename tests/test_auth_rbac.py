@@ -214,6 +214,29 @@ def test_rbac_terapeuta_propiedad_y_aislamiento(terapeuta_client):
     assert resp_cancel_ajena.status_code == 302
 
 
+def test_terapeuta_filtra_planes_y_cuestionarios_por_paciente(terapeuta_client):
+    """Desde Mis Pacientes, ?id_paciente filtra /planes e /instrumentos y bloquea pacientes ajenos."""
+    r_planes = terapeuta_client.get("/planes?id_paciente=33", follow_redirects=False)
+    assert r_planes.status_code == 200
+    html_p = r_planes.get_data(as_text=True)
+    assert "Carlos" in html_p
+    assert "Ver todos mis pacientes" in html_p
+    assert "#11" not in html_p  # Plan #11 pertenece a paciente 29, no a 33
+
+    r_inst = terapeuta_client.get("/instrumentos?id_paciente=33", follow_redirects=False)
+    assert r_inst.status_code == 200
+    html_i = r_inst.get_data(as_text=True)
+    assert "Carlos" in html_i
+    assert "Ver todos mis pacientes" in html_i
+    tbody_i = html_i.split("<tbody>", 1)[1]
+    assert "Alma Solis" not in tbody_i
+    assert "#13" not in tbody_i and "#14" not in tbody_i
+
+    # Paciente ajeno (id_paciente=1) debe ser rechazado (302)
+    assert terapeuta_client.get("/planes?id_paciente=1", follow_redirects=False).status_code == 302
+    assert terapeuta_client.get("/instrumentos?id_paciente=1", follow_redirects=False).status_code == 302
+
+
 def test_rbac_paciente_solo_sus_datos(paciente_client):
     """Paciente 33 accede a sus vistas y es bloqueado en rutas de Admin/Terapeuta o ajenas."""
     for ruta_propia in ("/sesiones", "/planes", "/planes/12", "/instrumentos", "/bitacoras", "/instrumentos/responder/17"):

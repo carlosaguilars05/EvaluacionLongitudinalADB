@@ -213,3 +213,100 @@ def test_vistas_highcharts_renderizan_por_jinja2_sin_ajax(admin_client, terapeut
         assert "Highcharts.chart" in html
         assert "fetch(" not in html
         assert "XMLHttpRequest" not in html
+
+
+def test_ruta_registrar_avance_objetivo_y_responder_instrumento_decimal(
+    terapeuta_client, paciente_client, pg_conn, monkeypatch
+):
+    """
+    Valida end-to-end vía HTTP POST que registrar avance (/objetivos/<id>/avance) y
+    responder cuestionario (/instrumentos/responder/17) envían Decimal (numeric) sin
+    UndefinedFunction de psycopg3 y sin alterar permanentemente PG ni MongoDB Atlas.
+    """
+    import app as clinica_app
+    import mongo_db
+
+    class _ConexionRollbackOnly:
+        def __init__(self, conn):
+            self._conn = conn
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc, tb):
+            return False
+
+        def cursor(self):
+            return self._conn.cursor()
+
+        def commit(self):
+            # Evitar persistencia definitiva; el fixture pg_conn hará rollback al final
+            pass
+
+        def rollback(self):
+            self._conn.rollback()
+
+    monkeypatch.setattr(clinica_app, "conectar", lambda: _ConexionRollbackOnly(pg_conn))
+
+    # 1. Terapeuta registra avance en objetivo #15 (Plan #12)
+    resp_av = terapeuta_client.post(
+        "/objetivos/15/avance",
+        data={"porcentaje": "85", "comentario": "Avance verificado en prueba HTTP Decimal"},
+        follow_redirects=False,
+    )
+    assert resp_av.status_code == 302
+    assert "/planes/12" in resp_av.headers.get("Location", "")
+
+    # 2. Paciente responde cuestionario #17 (GAD-7) con plantilla real
+    db_m = mongo_db.obtener_bd_mongo()
+    try:
+        resp_inst = paciente_client.post(
+            "/instrumentos/responder/17",
+            data={
+                "preg_G1": "1",
+                "preg_G2": "1",
+                "preg_G3": "2",
+                "preg_G4": "1",
+                "preg_G5": "0",
+                "preg_G6": "Comentario de prueba automatizada",
+            },
+            follow_redirects=False,
+        )
+        assert resp_inst.status_code == 302
+        assert "/instrumentos/detalle/17" in resp_inst.headers.get("Location", "")
+    finally:
+        # Eliminar respuesta temporal en MongoDB Atlas para mantener app #17 limpia
+        db_m[mongo_db.COLECCION_CUESTIONARIOS].delete_many(
+            {"tipo_documento": "respuesta", "id_aplicacion_pg": 17}
+        )
+
+
+def test_interfaz_sin_jerga_sql_o_bd(admin_client, terapeuta_client, paciente_client):
+    """Ninguna pantalla visible al usuario final debe exponer jerga interna de SQL o BD."""
+    import re
+
+    prohibidos = re.compile(
+        r"\b(PostgreSQL|MongoDB|Stored Procedure|SP Temporal|vw_\w+|sp_\w+|RANK\(\)|AVG OVER|Trigger|Jinja2)\b",
+        re.I,
+    )
+    paginas = [
+        ("admin /", admin_client.get("/")),
+        ("admin /tablero", admin_client.get("/tablero")),
+        ("admin /reportes", admin_client.get("/reportes")),
+        ("admin /auditoria", admin_client.get("/auditoria")),
+        ("terapeuta /mis_pacientes", terapeuta_client.get("/mis_pacientes")),
+        ("terapeuta /planes", terapeuta_client.get("/planes")),
+        ("terapeuta /instrumentos", terapeuta_client.get("/instrumentos")),
+        ("terapeuta /alertas", terapeuta_client.get("/alertas")),
+        ("terapeuta /seguimiento/33", terapeuta_client.get("/seguimiento/33")),
+        ("terapeuta /sesiones/53/consulta", terapeuta_client.get("/sesiones/53/consulta")),
+        ("paciente /bitacoras", paciente_client.get("/bitacoras")),
+        ("paciente /instrumentos/responder/17", paciente_client.get("/instrumentos/responder/17")),
+    ]
+    for nombre, resp in paginas:
+        assert resp.status_code == 200, f"Fallo al renderizar {nombre}"
+        html = resp.get_data(as_text=True)
+        # Ignorar URLs de scripts/enlaces y comprobar texto visible + títulos/subtítulos Highcharts
+        html_limpio = re.sub(r'href="[^"]*"|action="[^"]*"|src="[^"]*"', "", html)
+        hallazgos = prohibidos.findall(html_limpio)
+        assert hallazgos == [], f"Jerga técnica visible en {nombre}: {hallazgos}"

@@ -29,8 +29,8 @@
                     <td style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
                         <a href="{{ url_for('seguimiento_paciente', id_paciente=paciente[0]) }}" class="btn" style="background-color: #10b981; color: white;">Gráficas</a>
                         <a href="{{ url_for('bitacoras_paciente', id_paciente=paciente[0]) }}" class="btn btn-primario">Bitácora</a>
-                        <a href="{{ url_for('planes') }}" class="btn btn-editar">Planes</a>
-                        <a href="{{ url_for('instrumentos') }}" class="btn" style="background-color: #0ea5e9; color: white;">Cuestionarios</a>
+                        <a href="{{ url_for('planes', id_paciente=paciente[0]) }}" class="btn btn-editar">Planes</a>
+                        <a href="{{ url_for('instrumentos', id_paciente=paciente[0]) }}" class="btn" style="background-color: #0ea5e9; color: white;">Cuestionarios</a>
                     </td>
                 </tr>
                 {% else %}

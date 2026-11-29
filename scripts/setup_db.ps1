@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Configura la base de datos PostgreSQL local ("BD") y el rol "usuario"
     restaurando backup_BD.sql, y genera el archivo .env local.

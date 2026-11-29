@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Exporta la base de datos PostgreSQL local ("BD") a backup_BD.sql
     usando las variables configuradas en .env.

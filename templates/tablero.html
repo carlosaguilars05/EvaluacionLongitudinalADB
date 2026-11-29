@@ -10,19 +10,18 @@
 <div class="contenedor">
     <div class="encabezado-seccion">
         <div>
-            <h1>Tablero Ejecutivo Anonimizado (Highcharts + ETL)</h1>
+            <h1>Tablero Ejecutivo de Indicadores</h1>
             <p class="subtitulo-fuente">
-                Indicadores agregados sin exposición de datos clínicos privados (PII excluida).
-                Datos alimentados desde <strong>PostgreSQL (SPs con Tablas Temporales)</strong> y <strong>MongoDB Atlas</strong> vía Jinja2.
+                Indicadores poblacionales agregados y anonimizados para seguimiento administrativo, sin exposición de expedientes clínicos privados.
             </p>
         </div>
         <div class="barra-descargas">
             <form action="{{ url_for('ejecutar_etl') }}" method="POST" style="display:inline;">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button type="submit" class="btn btn-primario">▶ Ejecutar Pipeline ETL</button>
+                <button type="submit" class="btn btn-primario">▶ Actualizar Análisis Poblacional</button>
             </form>
-            <a href="{{ url_for('descargar_etl', archivo='analisis_longitudinal_etl.xlsx') }}" class="btn btn-excel">↓ ETL Excel (.xlsx)</a>
-            <a href="{{ url_for('descargar_etl', archivo='dataset_clinico_anonimizado.csv') }}" class="btn btn-csv">↓ ETL CSV</a>
+            <a href="{{ url_for('descargar_etl', archivo='analisis_longitudinal_etl.xlsx') }}" class="btn btn-excel">↓ Análisis Excel (.xlsx)</a>
+            <a href="{{ url_for('descargar_etl', archivo='dataset_clinico_anonimizado.csv') }}" class="btn btn-csv">↓ Datos Anonimizados CSV</a>
         </div>
     </div>
 
@@ -30,8 +29,8 @@
     {% set est = resumen_etl.get('analisis_estadistico', {}) %}
     <div class="tarjeta-clinica" style="border-left-color: #10b981;">
         <div class="encabezado-seccion">
-            <strong>Resumen del Pipeline ETL (Preprocesamiento y Análisis Anonimizado)</strong>
-            <span class="subtitulo-fuente">Última ejecución: {{ resumen_etl.get('fecha_ejecucion_utc', '') }}</span>
+            <strong>Resumen del Análisis Poblacional Anonimizado</strong>
+            <span class="subtitulo-fuente">Última actualización: {{ resumen_etl.get('fecha_ejecucion_utc', '') }}</span>
         </div>
         <div class="dashboard-grid" style="margin-top: 1rem;">
             <div class="tarjeta-metrica" style="padding: 1rem; border-top-color: #10b981;">
@@ -83,7 +82,7 @@
     Highcharts.chart('hc-cohorte', {
         chart: { type: 'column' },
         title: { text: 'Sesiones por Cohorte Etaria y Modalidad (Anonimizado)' },
-        subtitle: { text: 'SP Temporal: sp_reporte_indicadores_anonimizados' },
+        subtitle: { text: 'Distribución agregada por rango de edad y modalidad de atención' },
         xAxis: { categories: datos.cohortes, crosshair: true },
         yAxis: { min: 0, title: { text: 'Total de Sesiones' } },
         colors: ['#1e40af', '#0ea5e9', '#10b981'],
@@ -95,7 +94,7 @@
     Highcharts.chart('hc-ranking', {
         chart: { type: 'bar' },
         title: { text: 'Ranking de Cumplimiento por Terapeuta (%)' },
-        subtitle: { text: 'SP Temporal + RANK() OVER: sp_reporte_ranking_terapeutas' },
+        subtitle: { text: 'Porcentaje de sesiones completadas por especialista activo' },
         xAxis: { categories: datos.ranking_nombres },
         yAxis: { min: 0, max: 100, title: { text: '% de Sesiones Completadas' } },
         series: [{
@@ -109,7 +108,7 @@
     Highcharts.chart('hc-tendencia', {
         chart: { type: 'areaspline' },
         title: { text: 'Tendencia Mensual de Sesiones Clínicas' },
-        subtitle: { text: 'SP: sp_tablero_tendencia_mensual_sesiones' },
+        subtitle: { text: 'Evolución mensual de citas completadas, programadas y canceladas' },
         xAxis: { categories: datos.meses },
         yAxis: { min: 0, title: { text: 'Cantidad de Sesiones' } },
         tooltip: { shared: true },
@@ -125,7 +124,7 @@
     Highcharts.chart('hc-estados', {
         chart: { type: 'pie' },
         title: { text: 'Distribución Global de Sesiones por Estado' },
-        subtitle: { text: 'SP: sp_tablero_sesiones_por_estado' },
+        subtitle: { text: 'Proporción acumulada de citas registradas en la clínica' },
         tooltip: { pointFormat: '<b>{point.y}</b> sesiones ({point.percentage:.1f}%)' },
         plotOptions: {
             pie: {
@@ -145,7 +144,7 @@
     Highcharts.chart('hc-alertas', {
         chart: { type: 'column' },
         title: { text: 'Alertas Clínicas por Tipo (Pendientes vs Atendidas)' },
-        subtitle: { text: 'SP: sp_tablero_alertas_por_tipo' },
+        subtitle: { text: 'Seguimiento consolidado de alertas clínicas por categoría' },
         xAxis: { categories: datos.alertas_tipos },
         yAxis: { min: 0, allowDecimals: false, title: { text: 'Número de Alertas' } },
         plotOptions: { column: { stacking: 'normal' } },
