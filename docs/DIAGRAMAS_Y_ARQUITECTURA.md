@@ -2,8 +2,9 @@
 
 **Proyecto:** Plataforma web para seguimiento terapéutico y evaluación longitudinal de salud mental  
 **Integrantes Oficiales (Equipo 01):**
-- Rebeca Laredo (`613587`)
+- Rebeca Laredo González (`613587`)
 - Santiago Cano García (`624360`)
+- Juan Elizondo (`673425`)
 - Carlos Enrique Aguilar Sánchez (`685718`)
 
 ---

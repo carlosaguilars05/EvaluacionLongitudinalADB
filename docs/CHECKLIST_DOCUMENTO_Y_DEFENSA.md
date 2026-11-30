@@ -2,10 +2,11 @@
 
 **Proyecto:** Plataforma web para seguimiento terapéutico y evaluación longitudinal de salud mental  
 **Materia:** Bases de Datos Avanzadas — Entrega Final  
-**Integrantes Oficiales del Equipo 01 (corregido respecto a 2da entrega — exactamente 3 integrantes):**
-1. **Rebeca Laredo** — Matrícula `613587`
+**Integrantes Oficiales del Equipo 01 (4 integrantes):**
+1. **Rebeca Laredo González** — Matrícula `613587`
 2. **Santiago Cano García** — Matrícula `624360`
-3. **Carlos Enrique Aguilar Sánchez** — Matrícula `685718`
+3. **Juan Elizondo** — Matrícula `673425`
+4. **Carlos Enrique Aguilar Sánchez** — Matrícula `685718`
 
 ---
 
@@ -13,7 +14,7 @@
 
 Verifica antes de exportar a PDF que tu documento técnico incluya cada uno de estos puntos:
 
-- [ ] **Portada APA oficial:** Nombre del proyecto, materia, docente, fecha y **exactamente los 3 integrantes oficiales** (Rebeca Laredo `613587`, Santiago Cano García `624360`, Carlos Enrique Aguilar Sánchez `685718`), sin contradicciones en tablas de roles o bitácoras.
+- [ ] **Portada APA oficial:** Nombre del proyecto, materia, docente, fecha y **los 4 integrantes oficiales** (Rebeca Laredo González `613587`, Santiago Cano García `624360`, Juan Elizondo `673425`, Carlos Enrique Aguilar Sánchez `685718`), sin contradicciones en tablas de roles o bitácoras.
 - [ ] **Resumen y Planteamiento del Problema:** Necesidad de seguimiento terapéutico longitudinal, diferenciación clara de apoyo académico/terapéutico con **aviso clínico de no sustitución profesional ni emergencias**.
 - [ ] **Arquitectura Híbrida (PG + MongoDB):** Insertar diagrama de [`docs/DIAGRAMAS_Y_ARQUITECTURA.md`](DIAGRAMAS_Y_ARQUITECTURA.md) explicando por qué los datos transaccionales/estructurados viven en **PostgreSQL 17 (3FN)** y los documentos variables (cuestionarios dinámicos, bitácoras, transcripciones/Nota SOAP e historial de versiones) en **MongoDB Atlas**.
 - [ ] **Diseño Relacional y Normalización (0FN → 1FN → 2FN → 3FN):** Adjuntar [`docs/Normalizacion_3FN_y_Diccionario_Equipo01.xlsx`](Normalizacion_3FN_y_Diccionario_Equipo01.xlsx) e incluir en el documento los diagramas ER inicial y final (30 tablas) + justificación de baja lógica (R3).

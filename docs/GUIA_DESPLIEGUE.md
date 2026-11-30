@@ -2,7 +2,7 @@
 
 **Proyecto:** Plataforma web para seguimiento terapéutico y evaluación longitudinal de salud mental  
 **Materia:** Bases de Datos Avanzadas — **Equipo 01**  
-**Integrantes:** Rebeca Laredo (`613587`), Santiago Cano García (`624360`), Carlos Enrique Aguilar Sánchez (`685718`)  
+**Integrantes:** Rebeca Laredo González (`613587`), Santiago Cano García (`624360`), Juan Elizondo (`673425`), Carlos Enrique Aguilar Sánchez (`685718`)  
 **Repositorio:** `https://github.com/carlosaguilars05/EvaluacionLongitudinalADB`
 
 ---
@@ -303,4 +303,4 @@ Una vez verificada la aplicación pública en Google Cloud Platform y `ubiquitou
    .\scripts\empaquetar_entrega.ps1
    .\scripts\empaquetar_entrega.ps1 -SoloEsenciales
    ```
-4. En el comentario de entrega individual de Blackboard (los 3 integrantes), pega las URLs activas de: repositorio GitHub, servidor público en GCP, publicación en `ubiquitous.udem.edu` y video demostrativo en YouTube (`<= 10 min`).
+4. En el comentario de entrega individual de Blackboard (los 4 integrantes), pega las URLs activas de: repositorio GitHub, servidor público en GCP, publicación en `ubiquitous.udem.edu` y video demostrativo en YouTube (`<= 10 min`).
