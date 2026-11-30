@@ -38,7 +38,8 @@ $ExcludedDirs = @(
     "dist",
     ".vscode",
     ".idea",
-    ".agents"
+    ".agents",
+    "Videos"
 )
 
 $ExcludedFilePatterns = @(

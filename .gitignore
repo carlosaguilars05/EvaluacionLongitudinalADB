@@ -23,6 +23,7 @@ etl/output/*
 
 # Empaquetados de entrega y respaldos temporales
 dist/
+Videos/
 *.zip
 *.tar.gz
 *.bak

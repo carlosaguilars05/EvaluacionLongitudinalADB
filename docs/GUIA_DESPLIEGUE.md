@@ -3,7 +3,9 @@
 **Proyecto:** Plataforma web para seguimiento terapéutico y evaluación longitudinal de salud mental  
 **Materia:** Bases de Datos Avanzadas — **Equipo 01**  
 **Integrantes:** Rebeca Laredo González (`613587`), Santiago Cano García (`624360`), Juan Elizondo (`673425`), Carlos Enrique Aguilar Sánchez (`685718`)  
-**Repositorio:** `https://github.com/carlosaguilars05/EvaluacionLongitudinalADB`
+**Repositorio:** `https://github.com/carlosaguilars05/EvaluacionLongitudinalADB`  
+**Aplicación Pública (GCP):** `http://136.114.198.50/login`  
+**Video Demostrativo (YouTube):** `https://www.youtube.com/watch?v=PFP2jx-b_50`
 
 ---
 
