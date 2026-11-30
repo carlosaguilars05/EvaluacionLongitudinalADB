@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Empaqueta el proyecto Sistema de Gestión Clínica (Equipo 01) en archivos .zip (y .tar.gz)
     limpios, excluyendo estrictamente secretos (.env) y artefactos temporales.
@@ -57,7 +57,8 @@ $ExcludedFilePatterns = @(
     "~$*",
     "AGENTS.md",
     "CONTEXTO_AUDITORIA_RUBRICA_E_INSTRUCCIONES.md",
-    "DOCUMENTACION_FINAL_EQUIPO01.md"
+    "DOCUMENTACION_FINAL_EQUIPO01.md",
+    "Guion_Video_Demo_Equipo01.pdf"
 )
 
 if ($SoloEsenciales) {
